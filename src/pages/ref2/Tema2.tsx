@@ -219,7 +219,7 @@ function DescobrirTema({ t, rs, ancoras, rodada: pedido, onOcupado }: { t: Tema;
     {mostrar.length === 0 && !carregando && !lendoFoto ? <div className="empty"><Compass size={26} strokeWidth={1.1} />
       <span className="serif">{itens.length ? 'Nada com relação clara com o tema nesta leva.' : 'Nada por aqui ainda.'}</span>
       <button className="btn sm" onClick={() => { setItens([]); carregar(true) }}><RefreshCw size={14} />Buscar de novo</button>
-    </div> : <Mural2 itens={mostrar} salvos={salvos} ocultadas={false} onAbrir={(i) => { setVisor(i); abriu(mostrar[i]) }} onAgir={agir} />}
+    </div> : <Mural2 itens={mostrar} salvos={salvos} curtidos={curtidos} ocultadas={false} onAbrir={(i) => { setVisor(i); abriu(mostrar[i]) }} onAgir={agir} />}
     <div ref={fim} style={{ height: 1 }} />
     {visor != null && mostrar[visor] && <Visor2 itens={mostrar} inicio={visor} curtidos={curtidos} salvos={salvos} onClose={() => setVisor(undefined)} onAgir={agir} onVer={abriu} />}
     {extras}
@@ -326,7 +326,7 @@ function ArtistasTema({ refs, ancoras }: { refs: Referencia[]; ancoras: string[]
 function ParametrosTema({ t, onClose }: { t: Tema; onClose: () => void }) {
   return <Sheet label={`Influência de ${t.nome}`} onClose={onClose}>
     <h3>Influência de {t.nome}</h3>
-    <p className="faint" style={{ fontSize: 12.5, margin: '4px 0 10px' }}>Vale só para Referências 2. As pastas do Pinterest não mudam.{t.provisorio ? ' Os valores atuais são provisórios.' : ''}</p>
+    <p className="faint" style={{ fontSize: 12.5, margin: '4px 0 10px' }}>As pastas do Pinterest não mudam.{t.provisorio ? ' Os valores atuais são provisórios.' : ''}</p>
     <div className="filtro-sec"><div className="filtro-tit"><span>Influência estética</span></div>
       <SeletorNivel valor={esteticaDo(t)} niveis={NIVEIS_EST} onMudar={(n) => editarTema(t.id, { estetica: n, provisorio: false })} />
       <p className="faint" style={{ fontSize: 12, marginTop: 6 }}>Quanto as imagens deste tema ensinam o olhar do app (formas, cores, texturas).</p></div>

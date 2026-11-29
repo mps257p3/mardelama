@@ -210,7 +210,7 @@ function ExternasDoArtista({ a }: { a: Artista }) {
       <button className="iconbtn" aria-label="Buscar de novo" disabled={buscando} onClick={buscar}><RefreshCw size={16} className={buscando ? 'gira' : ''} /></button></div>
     {!xs ? <p className="faint ref2-carregando">Procurando em museus, acervos e revistas…</p>
       : novos.length === 0 ? <p className="faint" style={{ fontSize: 13 }}>Nenhuma obra nova com autoria conferida nas fontes confiáveis. Resultados que só tinham o nome, sem confirmação, ficaram de fora.</p>
-      : <Mural2 itens={novos} salvos={salvos} ocultadas={false} onAbrir={(i) => { setVisor(i); abriu(novos[i]) }} onAgir={agir} />}
+      : <Mural2 itens={novos} salvos={salvos} curtidos={curtidos} ocultadas={false} onAbrir={(i) => { setVisor(i); abriu(novos[i]) }} onAgir={agir} />}
     {visor != null && novos[visor] && <Visor2 itens={novos} inicio={visor} curtidos={curtidos} salvos={salvos} onClose={() => setVisor(undefined)} onAgir={agir} onVer={abriu} />}
     {extras}
   </>

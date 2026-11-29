@@ -15,9 +15,9 @@ import { Sheet } from '../../ui/Sheet'
 import { useToast } from '../../ui/toast'
 import { CapaAmpliavel } from '../../ui/GaleriaFotos'
 
-const paineisDe = (base: string) => (base === '/referencias' ? '/paineis' : base + '/paineis')
+const paineisDe = (base: string) => base + '/paineis'
 
-/** `base`: '/referencias' (original) ou '/referencias-2' (versão experimental), para os links ficarem na mesma versão. */
+/** `base`: caminho das Referências ('/referencias'). */
 export default function ReferenciaDetalhe({ base = '/referencias' }: { base?: string }) {
   const { id } = useParams()
   const nav = useNavigate()

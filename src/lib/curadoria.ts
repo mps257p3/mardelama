@@ -38,11 +38,14 @@ export const PERFIL_VAZIO: Perfil = {
   mistura: { proximo: 60, adjacente: 25, experimental: 15 }, fontes: { aic: true, met: true, wm: true, cma: true, vam: true, smk: true, rijks: true, eu: true, mia: true, si: true, ov: true, loc: true, rev: true, nga: true, arena: true },
   vistos: [], recusados: [], curtidos: [], historico: [], curtidasItens: [],
 }
-const CHAVE = 'descobrir.perfil'
+/** Perfil de gosto do Descobrir. Era o de Referências 2 ('ref2.perfil'), que virou a única versão. */
+const CHAVE = 'ref2.perfil'
+/** Perfil do Descobrir antigo, lido só para começar o atual quando ele ainda não existe neste aparelho. */
+export const PERFIL_ANTIGO = 'descobrir.perfil'
 
-/** `chave`: onde o perfil fica. O Descobrir original usa 'descobrir.perfil'; Referências 2 usa o seu próprio perfil. */
 export async function lerPerfil(chave = CHAVE): Promise<Perfil> {
-  const a = await db.ajustes.get(chave)
+  let a = await db.ajustes.get(chave)
+  if (!a && chave === CHAVE) a = await db.ajustes.get(PERFIL_ANTIGO)
   const p = { ...PERFIL_VAZIO, ...(a?.valor as Partial<Perfil> ?? {}) }
   p.pesos = { ...PESOS_PADRAO, ...p.pesos }; p.fontes = { ...PERFIL_VAZIO.fontes, ...p.fontes }
   return p

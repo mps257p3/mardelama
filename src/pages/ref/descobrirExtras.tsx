@@ -82,7 +82,7 @@ export function TemasDasCurtidas({ itens, sel, onSel, onMais }: { itens: ItemDes
   const [lendo, setLendo] = useState(false)
   const [criando, setCriando] = useState(false)
   const toast = useToast()
-  useEffect(() => { db.ajustes.get('ia.temasCurtidas').then((a) => a?.valor && setR(a.valor as TemasCurtidas)) }, [])
+  useEffect(() => { db.ajustes.get('ref2.temasCurtidas').then((a) => a?.valor && setR(a.valor as TemasCurtidas)) }, [])
   async function organizar(forcar: boolean) {
     if (!(await iaConfigurada())) { toast('A IA não está configurada.'); return }
     setLendo(true)
@@ -96,8 +96,8 @@ export function TemasDasCurtidas({ itens, sel, onSel, onMais }: { itens: ItemDes
       if (!g) { g = novo({ nome, descricao: t.descricao }); await db.grupos.add(g) }
       const doTema = itens.filter((x) => t.ids.includes(x.id))
       for (const x of doTema) await salvarNoAcervo(x, [g.id])
-      toast(`${doTema.length} obras no grupo “${nome}”`)
-    } catch (e) { toast('Não deu para criar o grupo: ' + (e as Error).message) } finally { setCriando(false) }
+      toast(`${doTema.length} obras na coleção “${nome}”`)
+    } catch (e) { toast('Não deu para criar a coleção: ' + (e as Error).message) } finally { setCriando(false) }
   }
   if (itens.length < 6) return null
   const novas = r ? itens.length - r.n : 0
@@ -112,7 +112,7 @@ export function TemasDasCurtidas({ itens, sel, onSel, onMais }: { itens: ItemDes
       <p>{sel.descricao}</p>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <button className="btn sm" onClick={() => onMais(sel)}><ScanSearch size={14} />Mais disso</button>
-        <button className="btn sm ghost" disabled={criando} onClick={() => virarGrupo(sel)}><FolderPlus size={14} />{criando ? 'Salvando…' : 'Virar grupo nas Referências'}</button>
+        <button className="btn sm ghost" disabled={criando} onClick={() => virarGrupo(sel)}><FolderPlus size={14} />{criando ? 'Salvando…' : 'Virar coleção'}</button>
       </div>
     </div>}
   </div>

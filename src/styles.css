@@ -1701,7 +1701,9 @@ dl.fx-resumo-l dd { margin: 0; }
 .ref2-filtro-btn { position: relative; flex: none; border: 1px solid var(--line-strong); border-radius: 999px; width: 40px; height: 40px; }
 .ref2-filtro-btn.on { border-color: var(--area); color: var(--area); }
 .ref2-filtro-btn .badge { position: absolute; top: -3px; right: -3px; min-width: 16px; height: 16px; border-radius: 99px; background: var(--terracota); color: #fff; font-size: 10px; display: grid; place-items: center; padding: 0 4px; }
-.ref2-modos { margin: 0 0 12px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.ref2-modos { margin: 0 0 12px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 6px; }
+.ref2-modos .ref2-curtidas { padding-inline: 10px; gap: 4px; }
+@media (max-width: 520px) { .ref2-curtidas .rot { display: none; } }
 .ref2-modos .chip { justify-content: center; min-width: 0; padding-inline: 4px; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ref2-sub { margin: 0 0 12px; }
 .ref2-sub button { height: 32px; }
@@ -1714,6 +1716,9 @@ dl.fx-resumo-l dd { margin: 0; }
 .ref2-mural .tile { border-radius: 4px; }
 .ref2-salvar { position: absolute; right: 6px; bottom: 6px; width: 28px; height: 28px; border-radius: 99px; border: 1px solid rgba(250,246,240,.7); display: grid; place-items: center; background: rgba(28,24,20,.32); color: var(--marfim); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); cursor: pointer; transition: background .2s, color .2s; }
 .ref2-salvar.on { background: var(--marfim); border-color: var(--marfim); color: var(--carvao); }
+.ref2-acoes { position: absolute; right: 6px; bottom: 6px; display: flex; gap: 5px; }
+.ref2-acoes .ref2-salvar { position: static; }
+@media (hover: hover) { .ref2-acoes .ref2-salvar:not(:nth-child(2)):not(.on) { opacity: 0; transition: opacity .2s, background .2s; } .tile-desc:hover .ref2-acoes .ref2-salvar { opacity: 1; } }
 .ref2-origem { position: absolute; left: 5px; top: 5px; font: 500 8px/1 var(--sans); letter-spacing: .06em; text-transform: uppercase; padding: 3px 5px 2px; border-radius: 99px; background: rgba(28,24,20,.42); color: var(--marfim); pointer-events: none; }
 .ref2-secao-t { font: 500 11px/1.2 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); margin: 18px 0 10px; }
 .ref2-nota { font-size: 12px; margin: 8px 0 0; }
@@ -1866,6 +1871,13 @@ dl.fx-resumo-l dd { margin: 0; }
 .ref2-art-bio { font-size: 14px; line-height: 1.55; color: var(--ink-2); margin: 0 0 14px; }
 .ref2-obra { padding: 0; border: 0; aspect-ratio: 1; border-radius: 4px; overflow: hidden; background: var(--surface-2); cursor: zoom-in; }
 .ref2-obra img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ref2-revistas { margin: 8px 0 0 28px; font-size: 13px; }
+.ref2-revistas > summary { cursor: pointer; color: var(--ink-2); }
+.ref2-rev-sec { margin: 10px 0 0; }
+.ref2-rev-tit { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+.ref2-rev-tit b { margin-right: auto; font-weight: 500; }
+.ref2-sem-caminho { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-direction: column; gap: 6px; }
+.ref2-sem-caminho li { display: flex; flex-direction: column; }
 .ref2-fontes-art { display: flex; flex-direction: column; gap: 4px; font-size: 13px; margin: 0 0 16px; padding: 0; list-style: none; }
 .ref2-busca-art { margin: 0 0 10px; }
 .ref2-pin-resumo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }

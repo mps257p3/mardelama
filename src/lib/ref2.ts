@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Referencia } from '../db/schema'
 import { FONTE, FONTES, anoDe, type FonteId, type ItemDescoberta } from './fontes'
 import {
-  EPOCAS, TEMAS, UNIVERSOS, consultasDoTema, lerPerfil, nomesDoEstudo, pesosDoGosto, planejar, salvarPerfil, traduz,
+  EPOCAS, TEMAS, UNIVERSOS, consultasDoTema, lerPerfil, PERFIL_ANTIGO, nomesDoEstudo, pesosDoGosto, planejar, salvarPerfil, traduz,
   type Epoca, type Pedido, type Perfil,
 } from './curadoria'
 import { CHAVE_INSPIRA, type InspiracaoAcervo } from './iaRepertorio'
@@ -165,7 +165,7 @@ export type Perfil2 = Perfil & {
 export async function lerPerfil2(): Promise<Perfil2> {
   const ja = await db.ajustes.get(PERFIL2)
   if (!ja) {
-    const orig = await lerPerfil()
+    const orig = await lerPerfil(PERFIL_ANTIGO)
     const copia: Perfil2 = { ...orig, gostoIA: orig.gostoIA, ocultados: [], ocultadosItens: [], salvosItens: [], abertos: [] }
     await salvarPerfil(copia, PERFIL2)
     return copia
@@ -173,7 +173,7 @@ export async function lerPerfil2(): Promise<Perfil2> {
   return lerPerfil(PERFIL2) as Promise<Perfil2>
 }
 export const salvarPerfil2 = (p: Perfil2) => salvarPerfil(p, PERFIL2)
-/** Recomeça só o perfil experimental (o do Descobrir original não muda). */
+/** Recomeça o perfil de gosto do Descobrir. */
 export async function redefinirPerfil2() {
   const { PERFIL_VAZIO } = await import('./curadoria')
   await salvarPerfil({ ...PERFIL_VAZIO, ocultados: [], ocultadosItens: [], salvosItens: [], abertos: [] } as Perfil2, PERFIL2)

@@ -59,7 +59,7 @@ export function EscolherPainel({ ids, onClose }: { ids: string[]; onClose: () =>
       ))}
     </div>
     <button className="btn sm" style={{ marginTop: 14 }} onClick={async () => { const p = novo({ nome: 'Novo painel', itens: [] }); await db.paineis.add(p); await levar(p.id) }}><Plus size={14} />Novo painel com {ids.length > 1 ? 'elas' : 'ela'}</button>
-    {!paineis?.length && <p className="faint" style={{ marginTop: 10 }}>Ou veja os <Link to="/paineis" style={{ textDecoration: 'underline' }}>painéis</Link>.</p>}
+    {!paineis?.length && <p className="faint" style={{ marginTop: 10 }}>Ou veja os <Link to="/referencias/paineis" style={{ textDecoration: 'underline' }}>painéis</Link>.</p>}
   </Sheet>
 }
 

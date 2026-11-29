@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Camera, Compass, RefreshCw, Search, SlidersHorizontal, Sparkles, X } from 'lucide-react'
+import { Camera, Compass, Heart, RefreshCw, Search, SlidersHorizontal, Sparkles, X } from 'lucide-react'
 import { db, type Referencia } from '../../db/schema'
 import { useAjuste, definirAjuste } from '../../db/settings'
 import { FONTES, type ItemDescoberta } from '../../lib/fontes'
 import { buscarLote, registrar, traduz, type Pedido } from '../../lib/curadoria'
-import { buscarPorFoto, iaConfigurada, interpretarBusca, leituraEmCache, type Consulta } from '../../lib/iaRepertorio'
+import { buscarPorFoto, iaConfigurada, interpretarBusca, leituraEmCache, type Consulta, type TemaCurtidas } from '../../lib/iaRepertorio'
 import {
   CATEGORIAS, EPOCAS2, FILTROS2_VAZIO, LINGUAGENS, MODOS2, PERFIL2, chavesDoItem, contar, contarMostrados, epocaBase, imagensDoRepertorio,
   lerConfig2, lerPerfil2, nFiltros2, perfilDeBusca, planejar2, salvarPerfil2, todosOsTemas, useConfig2, type Categoria, type Modo2,
@@ -21,6 +21,7 @@ import { Menu } from '../../ui/Menu'
 import { useToast } from '../../ui/toast'
 import { ImgRef } from '../ref/ImgRef'
 import { VisorRefs } from '../ref/VisorRefs'
+import { TemasDasCurtidas } from '../ref/descobrirExtras'
 import { BASE2, Topo2 } from './Topo2'
 import { FiltrosAvancados } from './FiltrosAvancados'
 import { Mural2, useAcoes2, Visor2 } from './Feed2'
@@ -228,6 +229,12 @@ export default function Descobrir2() {
     memoria.delete(chave); setVazias(0); carregar(true)
   }
 
+  const [temaCurt, setTemaCurt] = useState<TemaCurtidas>()
+  function maisDoTema(t: TemaCurtidas) {
+    const c: Ctx = { tipo: 'busca', q: t.nome, leitura: t.descricao, consultas: [{ q: t.consulta, universo: '' }] }
+    setTemaCurt(undefined); setQ(t.nome); setCtx(c); setItens([]); setVisor(undefined); window.scrollTo(0, 0); carregar(true, c)
+  }
+
   const { agir, abriu, curtidos, salvos, extras } = useAcoes2(setItens, (item) => {
     const c: Ctx = { tipo: 'semelhantes', item }; setCtx(c); setVisor(undefined); setItens([]); window.scrollTo(0, 0); carregar(true, c)
   })
@@ -254,7 +261,8 @@ export default function Descobrir2() {
   })
   const porNota = ctx.tipo === 'semelhantes' || (ctx.tipo === 'busca' && (ctx.foto || ctx.deRefId))
   const filtrada = lista ? itens : itens.filter((x) => ficaNaTela(x, cfg, interesse, notas.get(x.id), sentido))
-  const mostrar = cfg.visual && porNota ? [...filtrada.filter((x) => notas.has(x.id)).sort((a, b) => notas.get(b.id)!.n - notas.get(a.id)!.n), ...filtrada.filter((x) => !notas.has(x.id))] : filtrada
+  const filtrada2 = f.interacao === 'curtidas' && temaCurt ? filtrada.filter((x) => temaCurt.ids.includes(x.id)) : filtrada
+  const mostrar = cfg.visual && porNota ? [...filtrada2.filter((x) => notas.has(x.id)).sort((a, b) => notas.get(b.id)!.n - notas.get(a.id)!.n), ...filtrada2.filter((x) => !notas.has(x.id))] : filtrada2
 
   const trabalhando = carregando || interpretando || lendo > 0 || ocupadoModo
   const nAtivos = nFiltros2(f)
@@ -282,9 +290,11 @@ export default function Descobrir2() {
         </div>
       </Topo2>
 
-      {ctx.tipo === 'feed' && !lista && <div className="ref2-modos" role="tablist">
-        {MODOS2.map(([k, l]) => <button key={k} role="tab" aria-selected={modo === k} className={'chip' + (modo === k ? ' on' : '')} onClick={() => { if (modo !== k) definirAjuste('ref2.modo', k) }}>{l}</button>)}
+      {ctx.tipo === 'feed' && <div className="ref2-modos" role="tablist">
+        {MODOS2.map(([k, l]) => <button key={k} role="tab" aria-selected={!lista && modo === k} className={'chip' + (!lista && modo === k ? ' on' : '')} onClick={() => { if (lista) mudarFiltros2({ interacao: 'todas' }); if (modo !== k) definirAjuste('ref2.modo', k) }}>{l}</button>)}
+        <button role="tab" aria-selected={f.interacao === 'curtidas'} aria-label="Curtidas" title="Curtidas" className={'chip ref2-curtidas' + (f.interacao === 'curtidas' ? ' on' : '')} onClick={() => { setTemaCurt(undefined); mudarFiltros2({ interacao: f.interacao === 'curtidas' ? 'todas' : 'curtidas' }) }}><Heart size={13} fill={f.interacao === 'curtidas' ? 'currentColor' : 'none'} /><span className="rot">Curtidas</span>{curtidos.size ? <span>{curtidos.size}</span> : null}</button>
       </div>}
+      {ctx.tipo === 'feed' && f.interacao === 'curtidas' && <TemasDasCurtidas itens={itens} sel={temaCurt} onSel={setTemaCurt} onMais={maisDoTema} />}
 
       {nAtivos > 0 && <div className="chips ativos">
         {f.fontes.map((c) => <button key={c} className="chip" onClick={() => mudarFiltros2({ fontes: f.fontes.filter((x) => x !== c) })}>{nomeCat(c)}<X size={12} /></button>)}
@@ -316,7 +326,7 @@ export default function Descobrir2() {
         </div>
       ) : mostrar.length === 0 ? <p className="faint ref2-carregando">Buscando referências…</p>
         : <>{ctx.tipo === 'feed' && modo === 'para-voce' && !lista && <p className="ref2-secao-t">Novas descobertas</p>}
-          <Mural2 itens={mostrar} salvos={salvos} ocultadas={f.interacao === 'ocultadas'} onAbrir={(i) => { setVisor(i); abriu(mostrar[i]) }} onAgir={agir} /></>)}
+          <Mural2 itens={mostrar} salvos={salvos} curtidos={curtidos} ocultadas={f.interacao === 'ocultadas'} onAbrir={(i) => { setVisor(i); abriu(mostrar[i]) }} onAgir={agir} /></>)}
       <div ref={fim} style={{ height: 1 }} />
 
       {visor != null && mostrar[visor] && <Visor2 itens={mostrar} inicio={visor} curtidos={curtidos} salvos={salvos} onClose={() => setVisor(undefined)} onAgir={agir} onVer={abriu} />}

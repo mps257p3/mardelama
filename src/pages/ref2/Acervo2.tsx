@@ -21,7 +21,7 @@ import { mudarFiltroAcervo2 as mudar, useFiltroAcervo2 } from './filtroAcervo2'
 const celular = () => typeof window !== 'undefined' && window.innerWidth < 700
 const LOTE = 48
 
-/** Acervo de Referências 2: o mesmo acervo da versão atual, com filtros, colunas e menu próprios. */
+/** Acervo: as referências guardadas, com filtros, colunas e seleção.  */
 export default function Acervo2() {
   const refs = useReferencias()
   const grupos = useGrupos()
@@ -44,7 +44,7 @@ export default function Acervo2() {
   const [imp, setImp] = useState<string>()
 
   // vindo de uma coleção: abre o acervo filtrado por ela
-  useEffect(() => { const g = sp.get('colecao'); if (g) { mudar({ ...FILTRO_VAZIO, grupos: [g], op: f.op }); setSp({}, { replace: true }) } }, [sp, setSp, f.op])
+  useEffect(() => { const g = sp.get('colecao') ?? sp.get('grupo'); if (g) { mudar({ ...FILTRO_VAZIO, grupos: [g], op: f.op }); setSp({}, { replace: true }) } }, [sp, setSp, f.op])
 
   const soImagem = useAjuste<boolean>('ref2.soImagem', true)
   const lista = useMemo(() => aplicarFiltro((refs ?? []).filter((r) => !soImagem || f.q || f.grupos.length || f.origens?.length || !pendenteInstagram(r)), f, nomeG), [refs, f, nomeG, soImagem])

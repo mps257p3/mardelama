@@ -154,13 +154,13 @@ export interface TemasCurtidas { quando: number; n: number; temas: TemaCurtidas[
 export async function agruparCurtidas(forcar = false): Promise<TemasCurtidas> {
   const perfil = await lerPerfil()
   const itens = (perfil.curtidasItens ?? []).slice(-200)
-  const ja = (await db.ajustes.get('ia.temasCurtidas'))?.valor as TemasCurtidas | undefined
+  const ja = (await db.ajustes.get('ref2.temasCurtidas'))?.valor as TemasCurtidas | undefined
   if (ja && !forcar && ja.n === itens.length) return ja
   const r = await chamar<{ temasCurtidas: TemaCurtidas[] }>({ acao: 'agrupar', curtidas: itens.map((x) => ({ id: x.id, titulo: x.titulo, autor: x.autor, termos: x.termos.slice(0, 5) })) }, 90000)
   const validos = new Set(itens.map((x) => x.id))
   const temas = r.temasCurtidas.map((t) => ({ ...t, ids: t.ids.filter((id) => validos.has(id)) })).filter((t) => t.ids.length > 0)
   const out = { quando: Date.now(), n: itens.length, temas }
-  await db.ajustes.put({ chave: 'ia.temasCurtidas', valor: out })
+  await db.ajustes.put({ chave: 'ref2.temasCurtidas', valor: out })
   return out
 }
 

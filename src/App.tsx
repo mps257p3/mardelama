@@ -35,18 +35,13 @@ const TesteDetalhe = carregar(() => import('./pages/lab/TesteDetalhe'))
 const IdeiaDetalhe = carregar(() => import('./pages/lab/IdeiaDetalhe'))
 const TesteComparar = carregar(() => import('./pages/lab/TesteComparar'))
 const Planejar = carregar(() => import('./pages/lab/Planejar'))
-const Referencias = carregar(() => import('./pages/ref/Referencias'))
 const ReferenciaForm = carregar(() => import('./pages/ref/ReferenciaForm'))
 const ReferenciaDetalhe = carregar(() => import('./pages/ref/ReferenciaDetalhe'))
-const Grupos = carregar(() => import('./pages/ref/Grupos'))
-const Colecoes = carregar(() => import('./pages/ref/Colecoes'))
-const Descobrir = carregar(() => import('./pages/ref/Descobrir'))
 const Repertorio = carregar(() => import('./pages/ref/Repertorio'))
 const ImportarInstagram = carregar(() => import('./pages/ref/ImportarInstagram'))
 const ImportarPinterest = carregar(() => import('./pages/ref/ImportarPinterest'))
 const RetornoPinterest = carregar(() => import('./pages/ref/RetornoPinterest'))
 const Privacidade = carregar(() => import('./pages/Privacidade'))
-const Paineis = carregar(() => import('./pages/ref/Paineis'))
 const Descobrir2 = carregar(() => import('./pages/ref2/Descobrir2'))
 const Acervo2 = carregar(() => import('./pages/ref2/Acervo2'))
 const Redescobrir = carregar(() => import('./pages/ref2/Redescobrir'))
@@ -92,6 +87,13 @@ const ComercialDetalhe = carregar(() => import('./pages/lab/ComercialDetalhe'))
 const Compras = carregar(() => import('./pages/lab/Compras'))
 const Superficies = carregar(() => import('./pages/lab/Superficies'))
 /** /referencias sozinho vai para o Descobrir; com parâmetros (ex.: ?grupo=) é um link antigo do Acervo. */
+/** Endereços antigos: /referencias-2/... e /paineis/... vão para o mesmo lugar em /referencias, mantendo os parâmetros. */
+function EnderecoAntigo({ para }: { para?: string }) {
+  const { pathname, search, hash } = useLocation()
+  const destino = para ?? (pathname.startsWith('/paineis') ? '/referencias' + pathname : pathname.replace(/^\/referencias-2(?=\/|$)/, '/referencias'))
+  return <Navigate to={(destino === '/referencias' ? '/referencias/descobrir' : destino) + search + hash} replace />
+}
+
 function EntradaReferencias() {
   const { search } = useLocation()
   return <Navigate to={search ? '/referencias/acervo' + search : '/referencias/descobrir'} replace />
@@ -134,36 +136,32 @@ export default function App() {
           <Route path="ideias/:id" element={<IdeiaDetalhe />} />
           {/* Referências abre no Descobrir; links antigos com ?grupo= etc. continuam caindo no Acervo */}
           <Route path="referencias" element={<EntradaReferencias />} />
-          <Route path="referencias/acervo" element={<Referencias />} />
-          <Route path="referencias/nova" element={<ReferenciaForm key="nova" />} />
-          <Route path="referencias/grupos" element={<Colecoes />} />
-          <Route path="referencias/grupos/gerenciar" element={<Grupos />} />
-          <Route path="referencias/descobrir" element={<Descobrir />} />
+          <Route path="referencias/descobrir" element={<Descobrir2 />} />
+          <Route path="referencias/acervo" element={<Acervo2 />} />
+          <Route path="referencias/acervo/redescobrir" element={<Redescobrir />} />
+          <Route path="referencias/acervo/pinterest" element={<Pinterest2 />} />
+          <Route path="referencias/acervo/pinterest/exportacao" element={<ImportarPinterest voltar="/referencias/acervo/pinterest" destino="/referencias/acervo" rotulo="Pinterest" soExportacao />} />
+          <Route path="referencias/colecoes" element={<Colecoes2 />} />
+          <Route path="referencias/colecoes/gerenciar" element={<GerenciarColecoes />} />
+          <Route path="referencias/paineis" element={<Paineis2 />} />
+          <Route path="referencias/paineis/:id" element={<PainelEditor />} />
+          <Route path="referencias/curadoria" element={<Curadoria2 />} />
+          <Route path="referencias/temas/:id" element={<Tema2 />} />
+          <Route path="referencias/artistas/:id" element={<Artista2 />} />
           <Route path="referencias/repertorio" element={<Repertorio />} />
           <Route path="referencias/instagram" element={<ImportarInstagram />} />
-          <Route path="referencias/pinterest" element={<ImportarPinterest />} />
           <Route path="referencias/pinterest/retorno" element={<RetornoPinterest />} />
+          <Route path="referencias/nova" element={<ReferenciaForm key="nova" />} />
+          {/* endereços antigos (versão anterior e Referências 2) */}
+          <Route path="referencias/grupos" element={<Navigate to="/referencias/colecoes" replace />} />
+          <Route path="referencias/grupos/gerenciar" element={<Navigate to="/referencias/colecoes/gerenciar" replace />} />
+          <Route path="referencias/pinterest" element={<EnderecoAntigo para="/referencias/acervo/pinterest" />} />
+          <Route path="referencias-2/*" element={<EnderecoAntigo />} />
+          <Route path="paineis" element={<Navigate to="/referencias/paineis" replace />} />
+          <Route path="paineis/:id" element={<EnderecoAntigo />} />
           <Route path="privacidade" element={<Privacidade />} />
           <Route path="referencias/:id" element={<ReferenciaDetalhe />} />
           <Route path="referencias/:id/editar" element={<ReferenciaForm />} />
-          <Route path="referencias-2" element={<Navigate to="/referencias-2/descobrir" replace />} />
-          <Route path="referencias-2/descobrir" element={<Descobrir2 />} />
-          <Route path="referencias-2/acervo" element={<Acervo2 />} />
-          <Route path="referencias-2/acervo/redescobrir" element={<Redescobrir />} />
-          <Route path="referencias-2/colecoes" element={<Colecoes2 />} />
-          <Route path="referencias-2/colecoes/gerenciar" element={<GerenciarColecoes />} />
-          <Route path="referencias-2/paineis" element={<Paineis2 />} />
-          <Route path="referencias-2/paineis/:id" element={<PainelEditor voltar="/referencias-2/paineis" refs="/referencias-2" />} />
-          <Route path="referencias-2/curadoria" element={<Curadoria2 />} />
-          <Route path="referencias-2/temas/:id" element={<Tema2 />} />
-          <Route path="referencias-2/artistas/:id" element={<Artista2 />} />
-          <Route path="referencias-2/acervo/pinterest" element={<Pinterest2 />} />
-          <Route path="referencias-2/acervo/pinterest/exportacao" element={<ImportarPinterest voltar="/referencias-2/acervo/pinterest" destino="/referencias-2/acervo" rotulo="Pinterest" soExportacao />} />
-          <Route path="referencias-2/nova" element={<ReferenciaForm key="nova2" base="/referencias-2" />} />
-          <Route path="referencias-2/:id" element={<ReferenciaDetalhe base="/referencias-2" />} />
-          <Route path="referencias-2/:id/editar" element={<ReferenciaForm base="/referencias-2" />} />
-          <Route path="paineis" element={<Paineis />} />
-          <Route path="paineis/:id" element={<PainelEditor />} />
           <Route path="biblioteca" element={<Biblioteca />} />
           <Route path="biblioteca/novo" element={<ConteudoForm key="novo" />} />
           <Route path="biblioteca/artistas" element={<Artistas />} />

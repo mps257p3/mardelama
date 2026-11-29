@@ -73,7 +73,7 @@ function BlocoExplorar({ b, onAtivo, onVerMais }: { b: Bloco; onAtivo: (d: numbe
   if (xs && !lista.length) return <section ref={el} className="ref2-bloco vazio" />
   return <section ref={el} className="ref2-bloco">
     <div className="ref2-red-head"><h2 className="esm-grupo">{b.nome}</h2>{xs && <button className="btn sm ghost" onClick={() => onVerMais(b.nome, b.consultas)}>Ver mais</button>}</div>
-    {!xs ? <div className="ref2-bloco-espera" /> : <Mural2 itens={lista} salvos={salvos} ocultadas={false} onAbrir={(i) => { setVisor(i); abriu(lista[i]) }} onAgir={agir} />}
+    {!xs ? <div className="ref2-bloco-espera" /> : <Mural2 itens={lista} salvos={salvos} curtidos={curtidos} ocultadas={false} onAbrir={(i) => { setVisor(i); abriu(lista[i]) }} onAgir={agir} />}
     {visor != null && lista[visor] && <Visor2 itens={lista} inicio={visor} curtidos={curtidos} salvos={salvos} onClose={() => setVisor(undefined)} onAgir={agir} onVer={abriu} />}
     {extras}
   </section>

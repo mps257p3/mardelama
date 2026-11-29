@@ -15,14 +15,14 @@ export default function RetornoPinterest() {
     feito.current = true
     const code = q.get('code'), state = q.get('state')
     if (q.get('error') || !code || !state) { setErro(q.get('error') === 'access_denied' ? 'Você não autorizou o acesso no Pinterest. Nada foi conectado.' : 'O Pinterest não devolveu a autorização. Tente conectar de novo.'); return }
-    concluirConexao(code, state).then(() => nav('/referencias/pinterest?conectado=1', { replace: true })).catch((e) => setErro((e as Error).message))
+    concluirConexao(code, state).then(() => nav('/referencias/acervo/pinterest?conectado=1', { replace: true })).catch((e) => setErro((e as Error).message))
   }, [q, nav])
   return (
     <div className="page" style={{ maxWidth: 720 }}>
-      <Voltar to="/referencias/pinterest">Pinterest</Voltar>
+      <Voltar to="/referencias/acervo/pinterest">Pinterest</Voltar>
       <h1 style={{ marginTop: 6 }}>Conectando o Pinterest</h1>
       <p className="faint" style={{ marginTop: 8 }}>{erro ?? 'Só um instante…'}</p>
-      {erro && <Link className="btn" style={{ marginTop: 16 }} to="/referencias/pinterest">Voltar</Link>}
+      {erro && <Link className="btn" style={{ marginTop: 16 }} to="/referencias/acervo/pinterest">Voltar</Link>}
     </div>
   )
 }

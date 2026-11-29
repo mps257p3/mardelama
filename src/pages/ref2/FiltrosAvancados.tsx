@@ -56,7 +56,7 @@ export function FiltrosAvancados({ onClose }: { onClose: () => void }) {
 
     <div className="filtro-sec"><div className="filtro-tit"><span>Época</span></div>
       <div className="chips wrap">{EPOCAS2.map(([k, l]) => <button key={k} className={'chip' + (f.epoca === k ? ' on' : '')} onClick={() => mudarFiltros2({ epoca: k })}>{l}</button>)}</div>
-      <p className="faint" style={{ fontSize: 12, marginTop: 6 }}>As mesmas datas da versão atual: Contemporânea desde 1960, Moderna de 1880 a 1979, Histórica até 1879. Vanguardas e Pré-colombiana buscam pelos temas de mesmo nome.</p>
+      <p className="faint" style={{ fontSize: 12, marginTop: 6 }}>Contemporânea desde 1960, Moderna de 1880 a 1979, Histórica até 1879. Vanguardas e Pré-colombiana buscam pelos temas de mesmo nome.</p>
     </div>
 
     <div className="filtro-sec"><div className="filtro-tit"><span>Linguagem artística</span></div>

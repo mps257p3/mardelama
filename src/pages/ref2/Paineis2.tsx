@@ -34,7 +34,7 @@ function Miniatura({ p }: { p: Painel }) {
   </div>
 }
 
-/** Painéis: o mesmo editor de composição livre da versão atual; aqui muda a apresentação da lista. */
+/** Painéis: lista das composições livres (o editor é o PainelEditor). */
 export default function Paineis2() {
   const paineis = usePaineis()
   const nav = useNavigate()

@@ -73,8 +73,8 @@ export function useAcoes2(setItens: Dispatch<SetStateAction<ItemDescoberta[]>>, 
   return { agir, abriu, curtidos, salvos, extras }
 }
 
-/** Mural em colunas, proporção original das imagens, só um botão discreto de salvar sobre cada uma. */
-export function Mural2({ itens, salvos, ocultadas, onAbrir, onAgir }: { itens: ItemDescoberta[]; salvos: Map<string, string>; ocultadas: boolean; onAbrir: (i: number) => void; onAgir: (x: ItemDescoberta, t: 'salvar' | 'mostrar') => void }) {
+/** Mural em colunas, proporção original das imagens, com Curtir, Salvar e Não gostei discretos sobre cada uma. */
+export function Mural2({ itens, salvos, curtidos, ocultadas, onAbrir, onAgir }: { itens: ItemDescoberta[]; salvos: Map<string, string>; curtidos?: Set<string>; ocultadas: boolean; onAbrir: (i: number) => void; onAgir: (x: ItemDescoberta, t: 'salvar' | 'mostrar' | 'curtir' | 'recusar') => void }) {
   const calc = () => (window.innerWidth < 700 ? 2 : window.innerWidth >= 1300 ? 5 : window.innerWidth >= 1000 ? 4 : 3)
   const [cols, setCols] = useState(calc)
   useEffect(() => { const h = () => setCols(calc()); window.addEventListener('resize', h); return () => window.removeEventListener('resize', h) }, [])
@@ -87,7 +87,11 @@ export function Mural2({ itens, salvos, ocultadas, onAbrir, onAgir }: { itens: I
         {ehItemPin(x) && <span className="ref2-origem">Pinterest</span>}
         {ocultadas
           ? <button className="ref2-salvar" aria-label="Mostrar de novo no feed" onClick={() => onAgir(x, 'mostrar')}><Eye size={14} /></button>
-          : <button className={'ref2-salvar' + (no ? ' on' : '')} aria-label={no ? 'Já está no Acervo' : 'Salvar no Acervo'} onClick={() => onAgir(x, 'salvar')}>{no ? <BookmarkCheck size={14} /> : <Bookmark size={14} />}</button>}
+          : <div className="ref2-acoes">
+            {curtidos && <button className={'ref2-salvar' + (curtidos.has(x.id) ? ' on' : '')} aria-label={curtidos.has(x.id) ? 'Descurtir' : 'Curtir'} title={curtidos.has(x.id) ? 'Descurtir' : 'Curtir'} onClick={() => onAgir(x, 'curtir')}><Heart size={14} fill={curtidos.has(x.id) ? 'currentColor' : 'none'} /></button>}
+            <button className={'ref2-salvar' + (no ? ' on' : '')} aria-label={no ? 'Já está no Acervo' : 'Salvar no Acervo'} title={no ? 'Já está no Acervo' : 'Salvar no Acervo'} onClick={() => onAgir(x, 'salvar')}>{no ? <BookmarkCheck size={14} /> : <Bookmark size={14} />}</button>
+            {curtidos && <button className="ref2-salvar" aria-label="Não gostei" title="Não gostei" onClick={() => onAgir(x, 'recusar')}><ThumbsDown size={13} /></button>}
+          </div>}
       </div>
     })}</div>)}
   </div>
