@@ -1,156 +1,178 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { Camera, Compass, RefreshCw, Search, SlidersHorizontal, Sparkles, X } from 'lucide-react'
-import { db } from '../../db/schema'
+import { db, type Referencia } from '../../db/schema'
 import { useAjuste, definirAjuste } from '../../db/settings'
 import { FONTES, type ItemDescoberta } from '../../lib/fontes'
-import { buscarLote, diversificar, registrar, traduz, type Pedido } from '../../lib/curadoria'
+import { buscarLote, registrar, traduz, type Pedido } from '../../lib/curadoria'
 import { buscarPorFoto, iaConfigurada, interpretarBusca, leituraEmCache, type Consulta } from '../../lib/iaRepertorio'
 import {
-  CATEGORIAS, EPOCAS2, FILTROS2_VAZIO, LINGUAGENS, MODOS2, PERFIL2, chavesDoItem, contar, contarMostrados, ehItemPin, epocaBase, imagensDoRepertorio,
-  itemDoPin, lerConfig2, lerPerfil2, marcarPinsVistos, nFiltros2, perfilDeBusca, pinsNovos, planejar2, planejarArtistas, planejarDoPinterest,
-  salvarPerfil2, todosOsTemas, useConfig2, type Categoria, type Modo2,
+  CATEGORIAS, EPOCAS2, FILTROS2_VAZIO, LINGUAGENS, MODOS2, PERFIL2, chavesDoItem, contar, contarMostrados, epocaBase, imagensDoRepertorio,
+  lerConfig2, lerPerfil2, nFiltros2, perfilDeBusca, planejar2, salvarPerfil2, todosOsTemas, useConfig2, type Categoria, type Modo2,
 } from '../../lib/ref2'
-import { imagemDaRef, imagemDeUrl, imagensDoArtista } from '../../lib/visao'
+import {
+  contextoDosTemas, diversificar2, ficaNaTela, imagensDoTema, interessePorId, notaFinal, passaNoSentido, planejarPorTemas, redescobrirDoAcervo,
+  type Contexto, type Contexto2,
+} from '../../lib/relevancia2'
+import { normaliza } from '../../lib/filtros'
+import { imagemDaRef, imagemDeUrl } from '../../lib/visao'
 import { Menu } from '../../ui/Menu'
 import { useToast } from '../../ui/toast'
-import { useEstadoVisao, useFiltroVisual, ordenarPorNota, type Alvo } from '../ref/filtroVisual'
+import { ImgRef } from '../ref/ImgRef'
+import { VisorRefs } from '../ref/VisorRefs'
 import { BASE2, Topo2 } from './Topo2'
 import { FiltrosAvancados } from './FiltrosAvancados'
 import { Mural2, useAcoes2, Visor2 } from './Feed2'
 import { filtrosAtuais, mudarFiltros2, ROT_INTERACAO, useFiltros2 } from './filtros2'
-import { NovidadesPinterest } from './NovidadesPinterest'
 import { GradeTemas } from './Temas2'
+import { ArtistasModo } from './Artistas2'
+import { ExplorarModo } from './Explorar2'
+import { useLeituraVisual, type Alvo2 } from './filtroVisual2'
 
-type Contexto = { tipo: 'feed' } | { tipo: 'busca'; q: string; leitura?: string; consultas?: Consulta[]; deRef?: string; deRefId?: string; foto?: string } | { tipo: 'semelhantes'; item: ItemDescoberta }
+type Ctx = { tipo: 'feed' } | { tipo: 'busca'; q: string; leitura?: string; consultas?: Consulta[]; deRef?: string; deRefId?: string; foto?: string } | { tipo: 'semelhantes'; item: ItemDescoberta }
 const VALIDADE = 30 * 60000
-// o lote fica só na memória (separado do Descobrir original): navegar e voltar mantém o feed
-let memoria: { itens: ItemDescoberta[]; quando: number; chave: string; ctx: Contexto } | undefined
+/** Memória por modo/filtro/busca: trocar de modo e voltar não refaz nada; cada chave guarda o seu lote e o que sobrou para diversificar. */
+const memoria = new Map<string, { itens: ItemDescoberta[]; monte: ItemDescoberta[]; quando: number; ctx: Ctx }>()
+let temasCache: { quando: number; c: Promise<Contexto2> } | undefined
+export const temasAgora = () => { if (!temasCache || Date.now() - temasCache.quando > 5 * 60000) temasCache = { quando: Date.now(), c: contextoDosTemas() }; return temasCache.c }
+
+const chaveDoCtx = (c: Ctx, chaveFeed: string) => c.tipo === 'feed' ? 'feed:' + chaveFeed : c.tipo === 'semelhantes' ? 'sem:' + c.item.id : 'busca:' + (c.foto ?? c.deRefId ?? c.q)
+const ctxSentido = (c: Ctx): Contexto => c.tipo === 'busca' ? { ancoras: normaliza(traduz(c.q) + ' ' + c.q).split(/[^a-z0-9]+/).filter((w) => w.length > 3), focado: true }
+  : c.tipo === 'semelhantes' ? { ancoras: c.item.termos.slice(0, 4).map(normaliza), focado: true } : {}
 
 export default function Descobrir2() {
   const toast = useToast()
   const cfg = useConfig2()
   const f = useFiltros2()
-  const modo = useAjuste<Modo2>('ref2.modo', 'para-voce')
-  const subArt = useAjuste<'seus' | 'novos'>('ref2.artistas.sub', 'seus')
-  const chaveFeed = JSON.stringify([modo, subArt, f.fontes, f.epoca, f.linguagens, f.temas, f.interacao])
-  const cache = useRef(memoria)
-  const [ctx, setCtx] = useState<Contexto>(cache.current?.ctx ?? { tipo: 'feed' })
-  const [itens, setItens] = useState<ItemDescoberta[]>(cache.current?.itens ?? [])
+  const modoAj = useAjuste<Modo2 | 'pinterest'>('ref2.modo', 'para-voce')
+  const modo: Modo2 = modoAj === 'pinterest' ? 'para-voce' : modoAj   // o modo Pinterest foi para Acervo › Importações
+  const chaveFeed = JSON.stringify([modo, f.fontes, f.epoca, f.linguagens, f.temas, f.interacao])
+  const [ctx, setCtx] = useState<Ctx>({ tipo: 'feed' })
+  const chave = chaveDoCtx(ctx, chaveFeed)
+  const [itens, setItens] = useState<ItemDescoberta[]>(() => memoria.get('feed:' + chaveFeed)?.itens ?? [])
+  const monte = useRef<ItemDescoberta[]>(memoria.get('feed:' + chaveFeed)?.monte ?? [])
   const [carregando, setCarregando] = useState(false)
   const [interpretando, setInterpretando] = useState(false)
-  const [q, setQ] = useState(ctx.tipo === 'busca' ? ctx.q : '')
+  const [ocupadoModo, setOcupadoModo] = useState(false)
+  const [q, setQ] = useState('')
   const [visor, setVisor] = useState<number>()
   const [painelFiltros, setPainelFiltros] = useState(false)
   const [vazias, setVazias] = useState(0)
   const [todasFalharam, setTodasFalharam] = useState(false)
+  const [rodadaRedesc, setRodadaRedesc] = useState(0)
+  const [rodadaModo, setRodadaModo] = useState(0)
   const rodada = useRef(0)
-  const ocupado = useRef(0)
+  const ocupado = useRef<string | undefined>(undefined)   // chave da busca em andamento (não dispara duas iguais)
   const fim = useRef<HTMLDivElement>(null)
   const [params, setParams] = useSearchParams()
   const lista = f.interacao === 'curtidas' || f.interacao === 'salvas' || f.interacao === 'ocultadas'
+  const temas = useLiveQuery(() => temasAgora().then((c) => c.temas), [], [])
+  const interesse = useMemo(() => interessePorId(temas), [temas])
+  // o que já está no Acervo nunca entra como descoberta nova
+  const guardados = useLiveQuery(async () => {
+    const s = new Set<string>()
+    for (const r of await db.referencias.toArray()) { if (r.excluido) continue; if (r.origem?.startsWith('descobrir:')) s.add(r.origem.slice(10)); if (r.imagemExterna) s.add(r.imagemExterna) }
+    return s
+  }, [], new Set<string>())
+  const guardadosRef = useRef(guardados); useEffect(() => { guardadosRef.current = guardados }, [guardados])
+  const itensRef = useRef(itens); useEffect(() => { itensRef.current = itens }, [itens])
+  const chaveRef = useRef(chave); useEffect(() => { chaveRef.current = chave }, [chave])
+  const modoAtual = useRef(modo); useEffect(() => { modoAtual.current = modo }, [modo])
 
-
-  const itensRef = useRef(itens)
-  useEffect(() => { itensRef.current = itens }, [itens])
-  const carregar = useCallback(async (novo: boolean, c: Contexto = ctx, manterTela = false) => {
+  const carregar = useCallback(async (novo: boolean, c: Ctx = ctx) => {
     const fl = filtrosAtuais()
+    const k = chaveDoCtx(c, JSON.stringify([modoAtual.current, fl.fontes, fl.epoca, fl.linguagens, fl.temas, fl.interacao]))
     // listas guardadas (curtidas, salvas, ocultadas): não buscam nada nas fontes
     if (c.tipo === 'feed' && (fl.interacao === 'curtidas' || fl.interacao === 'salvas' || fl.interacao === 'ocultadas')) {
       if (!novo) return
       const p = await lerPerfil2()
       const xs = [...(fl.interacao === 'curtidas' ? p.curtidasItens ?? [] : fl.interacao === 'salvas' ? p.salvosItens ?? [] : p.ocultadosItens ?? [])].reverse()
-      setItens(xs); memoria = { itens: xs, quando: Date.now(), chave: chaveFeedAtual(), ctx: c }; return
+      itensRef.current = xs; setItens(xs); return
     }
-    if (c.tipo === 'feed' && modoAtual.current === 'temas') return
-    if (ocupado.current && !manterTela) return
-    ocupado.current++; setCarregando(true); setTodasFalharam(false)
+    // Temas, Artistas e Explorar têm conteúdo próprio: o feed não busca nada para eles
+    if (c.tipo === 'feed' && modoAtual.current !== 'para-voce') return
+    if (ocupado.current === k) return
+    ocupado.current = k; setCarregando(true); setTodasFalharam(false)
     rodada.current = novo ? 0 : rodada.current + 1
+    if (novo) { monte.current = []; itensRef.current = []; setItens([]); if (c.tipo === 'feed') setRodadaRedesc((n) => n + 1) }
     try {
       const [perfil, conf] = await Promise.all([lerPerfil2(), lerConfig2()])
       const pb = perfilDeBusca(perfil, conf)
       const naoVistas = fl.interacao === 'nao-vistas'
-      const conhecidos = new Set([...(novo && !manterTela ? [] : itensRef.current.map((i) => i.id)), ...(c.tipo === 'feed' || naoVistas ? perfil.vistos.slice(-800) : []), ...(naoVistas ? perfil.abertos ?? [] : [])])
-      const permitidas = fl.fontes.length ? fl.fontes.flatMap((k) => CATEGORIAS[k].fontes) : undefined
+      const conhecidos = new Set([...(novo ? [] : itensRef.current.map((i) => i.id)), ...(c.tipo === 'feed' || naoVistas ? perfil.vistos.slice(-1500) : []), ...(naoVistas ? perfil.abertos ?? [] : []), ...(perfil.ocultados ?? [])])
+      const permitidas = fl.fontes.length ? fl.fontes.flatMap((x) => CATEGORIAS[x].fontes) : undefined
       const restringe = (ps: Pedido[]) => (permitidas ? ps.map((p) => ({ ...p, fontes: [...permitidas].sort(() => Math.random() - .5) })) : ps)
-      let pedidos: Pedido[]; let vagas = 0; let epoca = epocaBase(fl.epoca).epoca
-      let pins: ItemDescoberta[] = []
+      let pedidos: Pedido[]; let epoca = epocaBase(fl.epoca).epoca
       if (c.tipo === 'busca' && c.consultas?.length) pedidos = restringe(c.consultas.map((x) => ({ q: x.q, universo: x.universo, fonte: x.fonte, tipo: 'busca' as const })))
-      else if (c.tipo === 'busca') { const t = traduz(c.q); pedidos = restringe(FONTES.map(() => ({ q: t, tipo: 'busca' as const })).concat(FONTES.map(() => ({ q: t, tipo: 'busca' as const })))) }
+      else if (c.tipo === 'busca') { const t = traduz(c.q); pedidos = restringe(FONTES.map(() => ({ q: t, tipo: 'busca' as const })).slice(0, 12)) }
       else if (c.tipo === 'semelhantes') { const it = c.item; pedidos = restringe([it.autor, ...it.termos.slice(0, 3)].filter(Boolean).map((b) => ({ q: b as string, universo: it.universo, tipo: 'semelhantes' as const })).slice(0, 6)) }
       else {
-        const plano = modo === 'artistas' ? await planejarArtistas(perfil, conf, subArt, fl)
-          : modo === 'pinterest' ? await planejarDoPinterest(conf, fl)
-          : await planejar2(perfil, conf, fl, modo)
-        pedidos = plano.pedidos; vagas = plano.vagasPinterest; epoca = plano.epoca
-        // vagas do Pinterest: pins que chegaram às suas pastas e você ainda não viu aqui (já estão no Acervo)
-        if (vagas > 0) {
-          const ja = new Set(itensRef.current.map((x) => x.id))
-          const novos = (await pinsNovos(vagas * 2)).filter((r) => !ja.has('pin:' + r.id)).slice(0, vagas * 2)
-          pins = novos.map((r) => itemDoPin(r)).filter((x) => x.imagem)
-          await marcarPinsVistos(novos.map((r) => r.id))
-        }
+        // Para você: a maior parte do lote sai dos temas (pelo interesse temático de cada um); o resto é o plano geral
+        // (exploração, artistas, direção). Com filtros de pesquisa ativos, o plano geral manda (é uma pesquisa específica).
+        const n = 10
+        const pesquisa = fl.temas.length || fl.linguagens.length || fl.epoca !== 'todas'
+        const porTema = pesquisa ? [] : await planejarPorTemas(Math.round(n * (1 - conf.exploracao / 100) * .7), await temasAgora())
+        const plano = await planejar2(perfil, conf, fl, 'para-voce', n - porTema.length)
+        pedidos = [...restringe(porTema), ...plano.pedidos]
+        epoca = plano.epoca
       }
-      // Novos artistas mostra gente fora dos seus estudos, nunca os próprios estudados
-      const conhecidosArt = c.tipo === 'feed' && modo === 'artistas' && subArt === 'novos'
-        ? new Set((await db.artistas.toArray()).filter((a) => !a.excluido).map((a) => a.nome)) : undefined
-      const busLivre = c.tipo === 'busca'
-      const porAutor = busLivre ? 99 : c.tipo === 'semelhantes' ? 4 : 2, porSerie = busLivre ? 99 : 3
-      let trocar = novo && !manterTela
-      const somar = (xs: ItemDescoberta[], substituir: boolean, final = false) => setItens((prev) => {
-        const antes = substituir ? [] : prev
-        const ids = new Set(antes.map((x) => x.id))
-        const novosX = diversificar(xs.filter((x) => !ids.has(x.id)), antes, porAutor, porSerie)
-        contarMostrados(novosX)
-        const l = [...antes, ...novosX]
-        itensRef.current = l
-        if (final) memoria = { itens: l.slice(-300), quando: Date.now(), chave: chaveFeedAtual(), ctx: c }
-        return l
-      })
-      if (pins.length) { somar(pins, trocar); trocar = false }
-      const aoChegar = (xs: ItemDescoberta[]) => {
-        const fx = conhecidosArt ? xs.filter((x) => !x.autor || !conhecidosArt.has(x.autor)) : xs
-        if (!fx.length) return
-        somar(fx, trocar); trocar = false
+      const sentido = ctxSentido(c)
+      let emitidos = 0
+      const acolher = (xs: ItemDescoberta[], final = false) => {
+        if (chaveRef.current !== k) return
+        const g = guardadosRef.current
+        // 1) sentido antes de tudo; 2) nota sem a parte visual (que chega depois); 3) diversificação com o que já está na tela
+        const bons = xs.filter((x) => !g.has(x.id) && !g.has(x.imagemGrande) && !g.has(x.imagem) && passaNoSentido(x, sentido))
+          .map((x) => ({ x, n: notaFinal(x, conf, interesse, undefined, sentido) })).sort((a, b) => b.n - a.n).map((a) => a.x)
+        monte.current = [...monte.current, ...bons]
+        const { out, sobra } = diversificar2(monte.current, itensRef.current, !!sentido.focado)
+        monte.current = sobra
+        // fim do lote com a tela ainda curta: o que sobrou (já aprovado no sentido) entra, para não deixar a tela vazia
+        let extra: ItemDescoberta[] = []
+        if (final && itensRef.current.length + out.length < 8 && sobra.length) { extra = sobra.slice(0, 8 - itensRef.current.length - out.length); monte.current = sobra.slice(extra.length) }
+        const novos = [...out, ...extra]
+        if (!novos.length) return
+        emitidos += novos.length
+        contarMostrados(novos)
+        const l = [...itensRef.current, ...novos]
+        itensRef.current = l; setItens(l)
       }
-      let { itens: novos, estados } = pedidos.length ? await buscarLote(pb, pedidos, conhecidos, 6, rodada.current, epoca, aoChegar) : { itens: [] as ItemDescoberta[], estados: [] }
-      if (conhecidosArt) novos = novos.filter((x) => !x.autor || !conhecidosArt.has(x.autor))
-      somar(novos, trocar, true)
-      // diagnóstico das fontes: respostas, falhas, quantos resultados
+      const { itens: vindos, estados } = pedidos.length ? await buscarLote(pb, pedidos, conhecidos, 6, rodada.current, epoca, (xs) => acolher(xs)) : { itens: [] as ItemDescoberta[], estados: [] }
+      acolher(vindos, true)
+      if (chaveRef.current === k) memoria.set(k, { itens: itensRef.current.slice(-300), monte: monte.current, quando: Date.now(), ctx: c })
       for (const e of estados) contar(['f:' + e.id], e.ok ? { ok: 1 } : { falhas: 1 }, e.ok ? { ultimoOk: e.quando } : { ultimaFalha: e.quando, erro: e.erro })
-      const porFonte = new Map<string, number>(); novos.forEach((x) => porFonte.set(x.fonte, (porFonte.get(x.fonte) ?? 0) + 1))
-      for (const [k, n] of porFonte) contar(['f:' + k], { resultados: n })
-      setVazias((v) => (novos.length || pins.length ? 0 : v + 1))
-      if (c.tipo === 'feed' && novos.length) { const p = await lerPerfil2(); p.vistos = [...p.vistos.slice(-1500), ...novos.map((x) => x.id)]; await salvarPerfil2(p) }
-      if (!novos.length && !pins.length && estados.length && estados.every((e) => !e.ok)) setTodasFalharam(true)
-    } finally { ocupado.current--; if (!ocupado.current) setCarregando(false) }
+      const porFonte = new Map<string, number>(); vindos.forEach((x) => porFonte.set(x.fonte, (porFonte.get(x.fonte) ?? 0) + 1))
+      for (const [kk, n] of porFonte) contar(['f:' + kk], { resultados: n })
+      setVazias((v) => (emitidos ? 0 : v + 1))
+      if (c.tipo === 'feed' && vindos.length) { const p = await lerPerfil2(); p.vistos = [...p.vistos.slice(-1500), ...vindos.map((x) => x.id)]; await salvarPerfil2(p) }
+      if (!vindos.length && estados.length && estados.every((e) => !e.ok)) setTodasFalharam(true)
+    } finally { if (ocupado.current === k) ocupado.current = undefined; setCarregando(false) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ctx, modo, subArt])
-  const chaveFeedAtual = () => { const fl = filtrosAtuais(); return JSON.stringify([modoAtual.current, subAtual.current, fl.fontes, fl.epoca, fl.linguagens, fl.temas, fl.interacao]) }
-  const modoAtual = useRef(modo); const subAtual = useRef(subArt)
-  useEffect(() => { modoAtual.current = modo; subAtual.current = subArt }, [modo, subArt])
+  }, [ctx, interesse])
 
-  // primeira abertura, troca de modo/filtros ou feed vencido: lote novo
+  // troca de modo/filtros: volta ao que já estava na memória; só busca se não havia nada (ou venceu)
   useEffect(() => {
     const ref = params.get('ref')
     if (ref) { setParams({}, { replace: true }); semelhantesDaRef(ref); return }
-    const c = cache.current
-    cache.current = undefined
-    if (c && c.chave === chaveFeed && c.itens.length && !(c.ctx.tipo === 'feed' && Date.now() - c.quando > VALIDADE)) return
     if (ctx.tipo !== 'feed') { setCtx({ tipo: 'feed' }); setQ('') }
-    setItens([]); setVazias(0); carregar(true, { tipo: 'feed' })
+    const m = memoria.get('feed:' + chaveFeed)
+    if (m && m.itens.length && Date.now() - m.quando < VALIDADE) { itensRef.current = m.itens; monte.current = m.monte; setItens(m.itens); return }
+    itensRef.current = []; setItens([]); setVazias(0)
+    if (modo === 'para-voce' || lista) carregar(true, { tipo: 'feed' })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chaveFeed])
 
+  const feedAtivo = ctx.tipo !== 'feed' || modo === 'para-voce'
   useEffect(() => {
-    const el = fim.current; if (!el || lista) return
-    const io = new IntersectionObserver((es) => { if (es[0].isIntersecting && itens.length && vazias < 4) carregar(false) }, { rootMargin: '900px' })
+    const el = fim.current; if (!el || lista || !feedAtivo) return
+    const io = new IntersectionObserver((es) => { if (es[0].isIntersecting && itensRef.current.length && vazias < 4) carregar(false) }, { rootMargin: '900px' })
     io.observe(el); return () => io.disconnect()
-  }, [carregar, itens.length, vazias, lista])
+  }, [carregar, vazias, lista, feedAtivo])
 
   async function semelhantesDaRef(id: string) {
     const r = await db.referencias.get(id); if (!r) return
-    let c: Contexto = { tipo: 'busca', q: r.titulo, deRef: r.titulo, deRefId: r.id }
+    let c: Ctx = { tipo: 'busca', q: r.titulo, deRef: r.titulo, deRefId: r.id }
     setCtx(c); setQ(''); setItens([]); setVisor(undefined); window.scrollTo(0, 0)
     if (await iaConfigurada()) {
       setInterpretando(true)
@@ -166,86 +188,88 @@ export default function Descobrir2() {
   async function buscar(e: React.FormEvent) {
     e.preventDefault(); const t = q.trim()
     if (!t) { voltarAoFeed(); return }
-    let c: Contexto = { tipo: 'busca', q: t }
-    setCtx(c); setItens([]); setVisor(undefined)
-    let simples: Promise<void> | undefined
+    let c: Ctx = { tipo: 'busca', q: t }
+    setVisor(undefined)
+    const m = memoria.get(chaveDoCtx(c, chaveFeed))
+    if (m && Date.now() - m.quando < VALIDADE) { itensRef.current = m.itens; monte.current = m.monte; setItens(m.itens); setCtx(m.ctx); return }
+    setCtx(c); setItens([])
     if (await iaConfigurada()) {
       const ja = await leituraEmCache(t)
-      if (ja) { c = { ...c, leitura: ja.leitura, consultas: ja.consultas }; setCtx(c) }
+      if (ja) c = { ...c, leitura: ja.leitura, consultas: ja.consultas }
       else {
-        simples = carregar(true, c)
         setInterpretando(true)
-        try { const l = await interpretarBusca(t); c = { ...c, leitura: l.leitura, consultas: l.consultas }; setCtx(c) }
+        try { const l = await interpretarBusca(t); c = { ...c, leitura: l.leitura, consultas: l.consultas } }
         catch (err) { toast('Busca sem IA: ' + (err as Error).message) }
         finally { setInterpretando(false) }
       }
+      setCtx(c)
     }
     registrar(null, 'pesquisar', c.consultas ? c.consultas.filter((x) => !x.lingua).flatMap((x) => x.q.split(/\s+/)).filter((w) => w.length > 3) : traduz(t).split(/\s+/).filter((w) => w.length > 3), PERFIL2)
-    if (simples) { await simples; if (c.consultas) carregar(true, c, true) } else carregar(true, c)
+    carregar(true, c)
   }
   async function porFoto(arq?: File) {
     if (!arq) return
     if (!(await iaConfigurada())) { toast('A busca por imagem precisa da IA configurada.'); return }
-    let c: Contexto = { tipo: 'busca', q: 'sua foto', foto: URL.createObjectURL(arq) }
+    let c: Ctx = { tipo: 'busca', q: 'sua foto', foto: URL.createObjectURL(arq) }
     setQ(''); setCtx(c); setItens([]); setVisor(undefined); window.scrollTo(0, 0); setInterpretando(true)
     try { const l = await buscarPorFoto(arq); c = { ...c, leitura: l.leitura, consultas: l.consultas }; setCtx(c) }
     catch (err) { toast('Não deu para ler a foto: ' + (err as Error).message); setInterpretando(false); return }
     setInterpretando(false)
     carregar(true, c)
   }
-  function voltarAoFeed() { const c: Contexto = { tipo: 'feed' }; setQ(''); setCtx(c); setItens([]); carregar(true, c) }
+  function voltarAoFeed() {
+    const c: Ctx = { tipo: 'feed' }; setQ(''); setCtx(c)
+    const m = memoria.get('feed:' + chaveFeed)
+    if (m && m.itens.length) { itensRef.current = m.itens; monte.current = m.monte; setItens(m.itens); return }
+    itensRef.current = []; setItens([]); carregar(true, c)
+  }
+  function atualizar() {
+    if (ctx.tipo === 'feed' && modo !== 'para-voce' && !lista) { setRodadaModo((n) => n + 1); return }
+    memoria.delete(chave); setVazias(0); carregar(true)
+  }
 
   const { agir, abriu, curtidos, salvos, extras } = useAcoes2(setItens, (item) => {
-    const c: Contexto = { tipo: 'semelhantes', item }; setCtx(c); setVisor(undefined); setItens([]); window.scrollTo(0, 0); carregar(true, c)
+    const c: Ctx = { tipo: 'semelhantes', item }; setCtx(c); setVisor(undefined); setItens([]); window.scrollTo(0, 0); carregar(true, c)
   })
 
-  /* ---------- Olhar do app: esconde o que não tem nada a ver e mede a afinidade de cada fonte ---------- */
-  const estV = useEstadoVisao()
-  const chaveCtx = ctx.tipo === 'feed' ? 'feed:' + chaveFeed : ctx.tipo === 'semelhantes' ? 'sem:' + ctx.item.id : 'busca:' + (ctx.foto ?? ctx.deRefId ?? ctx.q)
-  const alvoDe = (x: ItemDescoberta): Alvo | undefined => {
-    if (ehItemPin(x)) return undefined
-    if (ctx.tipo === 'semelhantes') { const it = ctx.item; return { modo: 'ordenar', chave: 'item:' + it.id, imagens: async () => [imagemDeUrl(it.imagem)] } }
-    if (ctx.tipo === 'busca' && ctx.foto) { const fo = ctx.foto; return { modo: 'ordenar', chave: 'foto:' + fo, imagens: async () => [imagemDeUrl(fo)] } }
-    if (ctx.tipo === 'busca' && ctx.deRefId) { const id = ctx.deRefId; return { modo: 'ordenar', chave: 'ref:' + id, imagens: async () => { const r = await db.referencias.get(id); const im = r && imagemDaRef(r); return im ? [im] : [] } } }
-    if (ctx.tipo !== 'feed' || modo === 'explorar') return undefined
+  /* ---------- olhar do app: compara com as imagens do tema que pediu a consulta (ou com o seu repertório estético) ---------- */
+  const alvoDe = (x: ItemDescoberta): Alvo2 | undefined => {
+    if (ctx.tipo === 'semelhantes') { const it = ctx.item; return { chave: 'item:' + it.id, imagens: async () => [imagemDeUrl(it.imagem)] } }
+    if (ctx.tipo === 'busca' && ctx.foto) { const fo = ctx.foto; return { chave: 'foto:' + fo, imagens: async () => [imagemDeUrl(fo)] } }
+    if (ctx.tipo === 'busca' && ctx.deRefId) { const id = ctx.deRefId; return { chave: 'ref:' + id, imagens: async () => { const r = await db.referencias.get(id); const im = r && imagemDaRef(r); return im ? [im] : [] } } }
+    if (ctx.tipo !== 'feed') return undefined
     if (x.motivo?.startsWith('Para sair')) return undefined
-    if (x.artista) { const nome = x.artista; return { modo: 'filtrar', chave: 'art:' + nome, imagens: async () => { const a = await imagensDoArtista(nome); return a.length >= 2 ? a : imagensDoRepertorio(cfg) } } }
-    return { modo: 'filtrar', chave: 'rep2', imagens: () => imagensDoRepertorio(cfg) }
+    if (x.tema2) { const id = x.tema2; return { chave: 'tema:' + id, imagens: async () => { const c = await temasAgora(); const t = c.temas.find((y) => y.id === id); return t ? imagensDoTema(t, c, cfg) : [] } } }
+    return { chave: 'rep2', imagens: () => imagensDoRepertorio(cfg) }
   }
-  const { notas, escondidos, lendo } = useFiltroVisual(itens, alvoDe, chaveCtx, cfg.visual && !lista)
-  // afinidade visual por fonte (nota menos limiar) e o que foi escondido: vão para o histórico da curadoria, não para a tela
+  const { notas, lendo } = useLeituraVisual(itens, alvoDe, chave, cfg.visual && !lista)
+  const sentido = ctxSentido(ctx)
   const medidos = useRef(new Set<string>())
   useEffect(() => {
-    const novosEsc: ItemDescoberta[] = []
     for (const x of itens) {
       const n = notas.get(x.id); if (!n || medidos.current.has(x.id)) continue
       medidos.current.add(x.id)
-      contar(chavesDoItem(x), { visSoma: n.n - n.limiar, visN: 1, visEscondidas: n.modo === 'filtrar' && n.n < n.limiar ? 1 : 0 })
-      if (n.modo === 'filtrar' && n.n < n.limiar) novosEsc.push(x)
+      contar(chavesDoItem(x), { visSoma: n.n - n.limiar, visN: 1, visEscondidas: ficaNaTela(x, cfg, interesse, n, sentido) ? 0 : 1 })
     }
-    if (novosEsc.length) lerPerfil2().then((p) => { const ant = p.escondidosVisual?.itens ?? []; p.escondidosVisual = { quando: Date.now(), itens: [...ant.filter((a) => !novosEsc.some((b) => b.id === a.id)), ...novosEsc].slice(-120) }; return salvarPerfil2(p) })
-  }, [notas, itens])
-  const filtrada = itens.filter((x) => !escondidos.has(x.id))
-  const mostrar = cfg.visual && (ctx.tipo === 'semelhantes' || (ctx.tipo === 'busca' && (ctx.foto || ctx.deRefId))) ? ordenarPorNota(filtrada, notas) : filtrada
+  })
+  const porNota = ctx.tipo === 'semelhantes' || (ctx.tipo === 'busca' && (ctx.foto || ctx.deRefId))
+  const filtrada = lista ? itens : itens.filter((x) => ficaNaTela(x, cfg, interesse, notas.get(x.id), sentido))
+  const mostrar = cfg.visual && porNota ? [...filtrada.filter((x) => notas.has(x.id)).sort((a, b) => notas.get(b.id)!.n - notas.get(a.id)!.n), ...filtrada.filter((x) => !notas.has(x.id))] : filtrada
 
-  // uma linha discreta e fixa (não empurra o feed) só enquanto há trabalho
-  const status = interpretando ? (itens.length ? 'Refinando a busca com a IA…' : 'Entendendo o pedido…')
-    : carregando ? 'Buscando referências…'
-    : estV.fase === 'baixando' && cfg.visual ? `Preparando o olhar do app${estV.progresso ? ' · ' + Math.round(estV.progresso * 100) + '%' : '…'}`
-    : lendo > 0 ? 'Comparando com o seu repertório…' : undefined
-
+  const trabalhando = carregando || interpretando || lendo > 0 || ocupadoModo
   const nAtivos = nFiltros2(f)
-  const temas = todosOsTemas(cfg)
+  const temasF = todosOsTemas(cfg)
   const nomeCat = (c: Categoria) => CATEGORIAS[c].nome
+  const verFeed = ctx.tipo !== 'feed' || modo === 'para-voce' || lista
   return (
     <div className="page acervo ref2">
       <Topo2 aba="descobrir" capa icones={<>
-        <button className={'iconbtn' + (carregando ? ' girando' : '')} aria-label="Novas recomendações" title="Novas recomendações" onClick={() => { setItens([]); setVazias(0); carregar(true) }}><RefreshCw size={18} className={carregando ? 'gira' : ''} /></button>
+        <button className="iconbtn" aria-label={trabalhando ? 'Carregando' : 'Novas recomendações'} title={trabalhando ? 'Carregando' : 'Novas recomendações'} onClick={atualizar}><RefreshCw size={18} className={trabalhando ? 'gira' : ''} /></button>
         <Menu itens={[
-          { l: 'Novas recomendações', icon: <RefreshCw size={16} />, onClick: () => { setItens([]); setVazias(0); carregar(true) } },
+          { l: 'Novas recomendações', icon: <RefreshCw size={16} />, onClick: atualizar },
           { l: 'Curadoria', icon: <SlidersHorizontal size={16} />, to: `${BASE2}/curadoria` },
           { l: 'Fontes de descoberta', icon: <Compass size={16} />, to: `${BASE2}/curadoria#fontes` },
-          { l: 'Meu repertório estético', icon: <Sparkles size={16} />, to: '/referencias/repertorio' },
+          { l: 'Pinterest', icon: <Sparkles size={16} />, to: `${BASE2}/acervo/pinterest` },
         ]} />
       </>}>
         <div className="ref2-busca">
@@ -258,19 +282,15 @@ export default function Descobrir2() {
         </div>
       </Topo2>
 
-      {ctx.tipo === 'feed' && !lista && <div className="chips ref2-modos">
-        {MODOS2.map(([k, l]) => <button key={k} className={'chip' + (modo === k ? ' on' : '')} onClick={() => { if (modo !== k) definirAjuste('ref2.modo', k) }}>{l}</button>)}
-      </div>}
-      {ctx.tipo === 'feed' && !lista && modo === 'artistas' && <div className="seg ref2-sub">
-        <button className={subArt === 'seus' ? 'on' : ''} onClick={() => definirAjuste('ref2.artistas.sub', 'seus')}>Seus artistas</button>
-        <button className={subArt === 'novos' ? 'on' : ''} onClick={() => definirAjuste('ref2.artistas.sub', 'novos')}>Novos artistas</button>
+      {ctx.tipo === 'feed' && !lista && <div className="ref2-modos" role="tablist">
+        {MODOS2.map(([k, l]) => <button key={k} role="tab" aria-selected={modo === k} className={'chip' + (modo === k ? ' on' : '')} onClick={() => { if (modo !== k) definirAjuste('ref2.modo', k) }}>{l}</button>)}
       </div>}
 
       {nAtivos > 0 && <div className="chips ativos">
         {f.fontes.map((c) => <button key={c} className="chip" onClick={() => mudarFiltros2({ fontes: f.fontes.filter((x) => x !== c) })}>{nomeCat(c)}<X size={12} /></button>)}
         {f.epoca !== 'todas' && <button className="chip" onClick={() => mudarFiltros2({ epoca: 'todas' })}>{EPOCAS2.find((e) => e[0] === f.epoca)?.[1]}<X size={12} /></button>}
         {f.linguagens.map((l) => <button key={l} className="chip" onClick={() => mudarFiltros2({ linguagens: f.linguagens.filter((x) => x !== l) })}>{LINGUAGENS.find((x) => x.id === l)?.nome ?? l}<X size={12} /></button>)}
-        {f.temas.map((t) => <button key={t} className="chip" onClick={() => mudarFiltros2({ temas: f.temas.filter((x) => x !== t) })}>{temas.find((x) => x.id === t)?.nome ?? t}<X size={12} /></button>)}
+        {f.temas.map((t) => <button key={t} className="chip" onClick={() => mudarFiltros2({ temas: f.temas.filter((x) => x !== t) })}>{temasF.find((x) => x.id === t)?.nome ?? t}<X size={12} /></button>)}
         {f.interacao !== 'todas' && <button className="chip" onClick={() => mudarFiltros2({ interacao: 'todas' })}>{ROT_INTERACAO[f.interacao]}<X size={12} /></button>}
         {nAtivos > 1 && <button className="chip limpar" onClick={() => mudarFiltros2(FILTROS2_VAZIO)}>Limpar</button>}
       </div>}
@@ -278,26 +298,53 @@ export default function Descobrir2() {
       {ctx.tipo !== 'feed' && <div className="contexto-desc">
         <span>{ctx.tipo === 'busca' ? (ctx.foto ? <><img className="busca-foto-mini" src={ctx.foto} alt="" />Parecidos com a sua imagem</> : ctx.deRef ? <>Semelhantes a <b>{ctx.deRef}</b></> : <>Resultados para <b>{ctx.q}</b></>) : <>Mais como <b>{ctx.item.titulo}</b></>}
           {ctx.tipo === 'busca' && ctx.leitura && <small className="leitura-ia"><Sparkles size={12} /> {ctx.leitura}</small>}</span>
-        <button className="btn sm ghost" onClick={voltarAoFeed}>Voltar ao feed</button>
+        <button className="btn sm ghost" onClick={voltarAoFeed}>Voltar</button>
       </div>}
 
       {ctx.tipo === 'feed' && !lista && modo === 'temas' && <GradeTemas />}
-      {ctx.tipo === 'feed' && !lista && modo === 'pinterest' && <NovidadesPinterest />}
-      {ctx.tipo === 'feed' && !lista && modo === 'pinterest' && itens.length > 0 && <p className="ref2-secao-t">Fora do Pinterest, na linha das suas pastas</p>}
+      {ctx.tipo === 'feed' && !lista && modo === 'artistas' && <ArtistasModo rodada={rodadaModo} onOcupado={setOcupadoModo} />}
+      {ctx.tipo === 'feed' && !lista && modo === 'explorar' && <ExplorarModo rodada={rodadaModo} onOcupado={setOcupadoModo} onVerMais={(nome, consultas) => {
+        const c: Ctx = { tipo: 'busca', q: nome, consultas: consultas.map((x) => ({ q: x, universo: 'escultura' })) }; setCtx(c); setItens([]); window.scrollTo(0, 0); carregar(true, c)
+      }} />}
+      {ctx.tipo === 'feed' && !lista && modo === 'para-voce' && <RedescobrirBloco key={rodadaRedesc} />}
 
-      {ctx.tipo === 'feed' && !lista && modo === 'temas' ? null : mostrar.length === 0 && !carregando && !interpretando ? (
+      {verFeed && (mostrar.length === 0 && !carregando && !interpretando ? (
         <div className="empty"><Compass size={26} strokeWidth={1.1} style={{ color: 'var(--argila)' }} />
-          <span className="serif">{lista ? (f.interacao === 'curtidas' ? 'Nenhuma curtida ainda.' : f.interacao === 'salvas' ? 'Nada salvo por aqui ainda.' : 'Nenhuma imagem ocultada.') : todasFalharam ? 'As fontes não responderam.' : 'Nada por aqui ainda.'}</span>
-          {!lista && <span>{todasFalharam ? 'Confira a internet e tente de novo.' : 'Toque em atualizar para buscar novas referências.'}</span>}
-          {!lista && <button className="btn sm" onClick={() => carregar(true)}><RefreshCw size={14} />Atualizar</button>}
+          <span className="serif">{lista ? (f.interacao === 'curtidas' ? 'Nenhuma curtida ainda.' : f.interacao === 'salvas' ? 'Nada salvo por aqui ainda.' : 'Nenhuma imagem ocultada.') : todasFalharam ? 'As fontes não responderam.' : 'Nada novo com relação clara por enquanto.'}</span>
+          {!lista && <span>{todasFalharam ? 'Confira a internet e tente de novo.' : 'Toque em atualizar para buscar de novo.'}</span>}
+          {!lista && <button className="btn sm" onClick={atualizar}><RefreshCw size={14} />Atualizar</button>}
         </div>
-      ) : <Mural2 itens={mostrar} salvos={salvos} ocultadas={f.interacao === 'ocultadas'} onAbrir={(i) => { setVisor(i); abriu(mostrar[i]) }} onAgir={agir} />}
+      ) : mostrar.length === 0 ? <p className="faint ref2-carregando">Buscando referências…</p>
+        : <>{ctx.tipo === 'feed' && modo === 'para-voce' && !lista && <p className="ref2-secao-t">Novas descobertas</p>}
+          <Mural2 itens={mostrar} salvos={salvos} ocultadas={f.interacao === 'ocultadas'} onAbrir={(i) => { setVisor(i); abriu(mostrar[i]) }} onAgir={agir} /></>)}
       <div ref={fim} style={{ height: 1 }} />
-      {status && <div className="ref2-status" role="status"><RefreshCw size={13} className="gira" />{status}</div>}
 
       {visor != null && mostrar[visor] && <Visor2 itens={mostrar} inicio={visor} curtidos={curtidos} salvos={salvos} onClose={() => setVisor(undefined)} onAgir={agir} onVer={abriu} />}
       {extras}
       {painelFiltros && <FiltrosAvancados onClose={() => setPainelFiltros(false)} />}
     </div>
   )
+}
+
+/** Bloco separado no Para você: imagens que já estão no Acervo, identificadas como tal (nunca misturadas às descobertas). */
+function RedescobrirBloco() {
+  const [xs, setXs] = useState<Referencia[]>()
+  const [visor, setVisor] = useState<number>()
+  useEffect(() => {
+    let vivo = true
+    ;(async () => {
+      const [c, p, conf] = await Promise.all([temasAgora(), lerPerfil2(), lerConfig2()])
+      const sel = redescobrirDoAcervo(c, conf, new Set(p.redescobertos ?? []), 8)
+      if (!vivo) return
+      setXs(sel)
+      if (sel.length) { p.redescobertos = [...(p.redescobertos ?? []), ...sel.map((r) => r.id)].slice(-300); await salvarPerfil2(p) }
+    })()
+    return () => { vivo = false }
+  }, [])
+  if (!xs?.length) return null
+  return <section className="ref2-redesc">
+    <div className="ref2-red-head"><p className="ref2-secao-t" style={{ margin: 0 }}>Redescobrir meu acervo</p><Link className="faint" style={{ fontSize: 12.5 }} to={`${BASE2}/acervo/redescobrir`}>Ver mais</Link></div>
+    <div className="ref2-faixa">{xs.map((r, i) => <button key={r.id} onClick={() => setVisor(i)} aria-label={r.titulo}><ImgRef r={r} /></button>)}</div>
+    {visor != null && <VisorRefs lista={xs} inicio={visor} onClose={() => setVisor(undefined)} base={BASE2} />}
+  </section>
 }

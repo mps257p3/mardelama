@@ -1701,7 +1701,8 @@ dl.fx-resumo-l dd { margin: 0; }
 .ref2-filtro-btn { position: relative; flex: none; border: 1px solid var(--line-strong); border-radius: 999px; width: 40px; height: 40px; }
 .ref2-filtro-btn.on { border-color: var(--area); color: var(--area); }
 .ref2-filtro-btn .badge { position: absolute; top: -3px; right: -3px; min-width: 16px; height: 16px; border-radius: 99px; background: var(--terracota); color: #fff; font-size: 10px; display: grid; place-items: center; padding: 0 4px; }
-.ref2-modos { margin: 0 0 10px; }
+.ref2-modos { margin: 0 0 12px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.ref2-modos .chip { justify-content: center; min-width: 0; padding-inline: 4px; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ref2-sub { margin: 0 0 12px; }
 .ref2-sub button { height: 32px; }
 .chip-par { display: inline-flex; align-items: center; position: relative; }
@@ -1711,10 +1712,9 @@ dl.fx-resumo-l dd { margin: 0; }
 .ref2-status { position: fixed; z-index: 55; left: 50%; transform: translateX(-50%); bottom: calc(var(--nav-h) + 14px + env(safe-area-inset-bottom)); display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; border-radius: 99px; background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid var(--line); font-size: 12px; color: var(--ink-2); box-shadow: 0 4px 18px rgba(0,0,0,.08); pointer-events: none; max-width: calc(100vw - 32px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (min-width: 900px) { .ref2-status { bottom: 22px; } }
 .ref2-mural .tile { border-radius: 4px; }
-.ref2-salvar { position: absolute; right: 6px; bottom: 6px; width: 30px; height: 30px; border-radius: 99px; border: 0; display: grid; place-items: center; background: rgba(28,24,20,.38); color: var(--marfim); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); cursor: pointer; transition: opacity .2s; }
-.ref2-salvar.on { background: var(--marfim); color: var(--carvao); }
-@media (hover: hover) { .ref2-salvar { opacity: 0; } .tile:hover .ref2-salvar, .ref2-salvar.on { opacity: 1; } }
-.ref2-origem { position: absolute; left: 6px; top: 6px; font: 500 9.5px/1 var(--sans); letter-spacing: .06em; text-transform: uppercase; padding: 4px 6px 3px; border-radius: 99px; background: rgba(28,24,20,.42); color: var(--marfim); pointer-events: none; }
+.ref2-salvar { position: absolute; right: 6px; bottom: 6px; width: 28px; height: 28px; border-radius: 99px; border: 1px solid rgba(250,246,240,.7); display: grid; place-items: center; background: rgba(28,24,20,.32); color: var(--marfim); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); cursor: pointer; transition: background .2s, color .2s; }
+.ref2-salvar.on { background: var(--marfim); border-color: var(--marfim); color: var(--carvao); }
+.ref2-origem { position: absolute; left: 5px; top: 5px; font: 500 8px/1 var(--sans); letter-spacing: .06em; text-transform: uppercase; padding: 3px 5px 2px; border-radius: 99px; background: rgba(28,24,20,.42); color: var(--marfim); pointer-events: none; }
 .ref2-secao-t { font: 500 11px/1.2 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); margin: 18px 0 10px; }
 .ref2-nota { font-size: 12px; margin: 8px 0 0; }
 .ref2-pinterest { margin: 0 0 8px; }
@@ -1740,7 +1740,7 @@ dl.fx-resumo-l dd { margin: 0; }
 .ref2-red-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 10px; }
 .ref2-faixa { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; scroll-snap-type: x proximity; }
 .ref2-faixa::-webkit-scrollbar { display: none; }
-.ref2-faixa button { flex: none; width: 132px; height: 168px; padding: 0; border: 0; border-radius: 4px; overflow: hidden; background: var(--surface-2); scroll-snap-align: start; cursor: zoom-in; }
+.ref2-faixa button { flex: none; width: 104px; height: 104px; padding: 0; border: 0; border-radius: 4px; overflow: hidden; background: var(--surface-2); scroll-snap-align: start; cursor: zoom-in; }
 .ref2-faixa button img, .ref2-combo .ph img, .ref2-ponte .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ref2-combo { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 @media (min-width: 700px) { .ref2-combo { grid-template-columns: repeat(4, 1fr); } }
@@ -1808,9 +1808,15 @@ dl.fx-resumo-l dd { margin: 0; }
 .ref2-onde.ext { color: var(--terracota); }
 
 /* Referências 2 › Temas */
-.ref2-temas-acoes { display: flex; gap: 6px; justify-content: flex-end; margin: 0 0 12px; }
+.ref2-temas-acoes { display: flex; gap: 2px; justify-content: flex-end; margin: -6px 0 6px; }
+.ref2-temas-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px; }
+@media (min-width: 900px) { .ref2-temas-grade { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.ref2-tema .t { font-family: var(--serif); font-size: 15.5px; line-height: 1.2; margin-top: 7px; }
+.ref2-tema .s { font-size: 11.5px; color: var(--ink-3); margin-top: 2px; }
+.ref2-tema-capa { position: relative; }
+.ref2-tema-fix { position: absolute; top: 7px; right: 7px; color: var(--marfim); filter: drop-shadow(0 1px 2px rgba(0,0,0,.4)); }
 .ref2-tema { color: inherit; text-decoration: none; display: block; }
-.ref2-tema-capa { display: grid; place-items: center; aspect-ratio: 4 / 5; border-radius: 10px; overflow: hidden; background: var(--surface-2); color: var(--ink-3); }
+.ref2-tema-capa { display: grid; place-items: center; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--surface-2); color: var(--ink-3); }
 .ref2-tema-capa img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .6s var(--ease); }
 .ref2-tema:hover .ref2-tema-capa img { transform: scale(1.03); }
 .ref2-tema .t, .ref2-tema .s { display: block; }
@@ -1826,3 +1832,48 @@ dl.fx-resumo-l dd { margin: 0; }
 .ref2-tema-acervo button { padding: 0; border: 0; aspect-ratio: 1; border-radius: 4px; overflow: hidden; background: var(--surface-2); cursor: zoom-in; display: grid; place-items: center; }
 .ref2-tema-acervo button img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ref2-tema-acervo .tile-sem { padding: 6px; text-transform: none; letter-spacing: 0; font-size: 11px; }
+
+/* Referências 2 · refinamento */
+.ref2-novo-tag { position: absolute; left: 5px; top: 5px; font: 500 8px/1 var(--sans); letter-spacing: .06em; text-transform: uppercase; padding: 3px 5px 2px; border-radius: 99px; background: var(--marfim); color: var(--carvao); pointer-events: none; }
+.ref2-carregando { font-size: 12.5px; margin: 6px 0 14px; }
+.iconbtn.on { color: var(--argila); }
+.ref2-ger-linha.sub { margin-left: 18px; border-left: 2px solid var(--line); padding-left: 10px; }
+.ref2-sugestoes { display: flex; flex-direction: column; gap: 6px; }
+.ref2-sug { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
+.ref2-sug .t { min-width: 0; }
+.ref2-sug .s { display: block; font-size: 11.5px; color: var(--ink-3); }
+.ref2-nivel { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ref2-nivel button { min-width: 0; }
+.ref2-par { display: grid; grid-template-columns: 62px 1fr; align-items: center; gap: 8px; margin-top: 6px; font-size: 12px; }
+.ref2-subtemas { margin: -4px 0 12px; }
+.ref2-redesc { margin: 4px 0 22px; }
+.ref2-explorar { display: flex; flex-direction: column; gap: 22px; }
+.ref2-bloco { min-height: 1px; }
+.ref2-bloco.vazio { display: none; }
+.ref2-bloco .esm-grupo { margin: 0; }
+.ref2-bloco-espera { height: 180px; border-radius: 6px; background: var(--surface-2); opacity: .6; }
+.ref2-artistas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ref2-novos-art { display: flex; flex-direction: column; gap: 12px; }
+.ref2-novo-art { display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: start; }
+.ref2-novo-art .ph { padding: 0; border: 0; aspect-ratio: 1; border-radius: 6px; overflow: hidden; background: var(--surface-2); cursor: zoom-in; display: block; }
+.ref2-novo-art .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ref2-novo-art .txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: 12.5px; }
+.ref2-novo-art .nome { font-family: var(--serif); font-size: 16px; }
+.ref2-novo-art .fonte a { color: inherit; }
+.ref2-novo-art .btn { align-self: flex-start; margin-top: 4px; }
+.ref2-art-meta { font-size: 12.5px; color: var(--ink-3); margin: -4px 0 10px; }
+.ref2-art-ling { font-size: 13.5px; margin: 0 0 6px; }
+.ref2-art-bio { font-size: 14px; line-height: 1.55; color: var(--ink-2); margin: 0 0 14px; }
+.ref2-obra { padding: 0; border: 0; aspect-ratio: 1; border-radius: 4px; overflow: hidden; background: var(--surface-2); cursor: zoom-in; }
+.ref2-obra img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ref2-fontes-art { display: flex; flex-direction: column; gap: 4px; font-size: 13px; margin: 0 0 16px; padding: 0; list-style: none; }
+.ref2-busca-art { margin: 0 0 10px; }
+.ref2-pin-resumo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.ref2-pin-resumo div { border: 1px solid var(--line); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 2px; }
+.ref2-pin-resumo b { font-family: var(--serif); font-size: 22px; font-weight: 400; }
+.ref2-pin-resumo span { font-size: 11.5px; color: var(--ink-3); }
+.ref2-pin-pag .ref2-pinterest { margin-top: 18px; }
+.ref2-pin-erros, .ref2-pin-hist { list-style: none; padding: 0; margin: 6px 0 0; display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; }
+.ref2-pin-hist li { display: flex; gap: 10px; }
+.ref2-pin-pastas { display: flex; flex-wrap: wrap; gap: 6px; }
+.ref2-ger-par { font-size: 12px; margin: 2px 0 6px; }

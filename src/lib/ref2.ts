@@ -101,6 +101,8 @@ export function consultasDoTema2(id: string, cfg: Config2, epoca: Epoca): { cons
 export type Fonte2 = Categoria
 export interface Influencias { colecoes: Nivel; acervo: Nivel; pinterest: Nivel; artistas: Nivel; curtidas: Nivel; paineis: Nivel }
 export interface Direcao { interesses: { termo: string; ate?: number }[]; temas: string[]; epocas: Epoca2[] }
+export interface PesosRelevancia { semantico: number; visual: number; tema: number; fonte: number }
+export const PESOS_PADRAO: PesosRelevancia = { semantico: 40, visual: 30, tema: 20, fonte: 10 }
 export interface Config2 {
   atualizadoEm?: number
   prioridade: Categoria[]
@@ -109,7 +111,11 @@ export interface Config2 {
   adaptativo: boolean
   exploracao: number            // % do lote que vai para fontes menos usadas
   influencia: Influencias
-  colecoes: Record<string, Nivel> // influência de cada coleção (id do grupo); ausente = média
+  colecoes: Record<string, Nivel> // influência ESTÉTICA de cada coleção (id do grupo); ausente = média
+  /** interesse TEMÁTICO de cada coleção: quanto o assunto dela aparece nas recomendações; ausente = médio */
+  interesse: Record<string, Nivel>
+  /** pesos da nota de relevância (em %): sentido/contexto artístico, afinidade visual, interesse temático, fonte */
+  pesos: PesosRelevancia
   direcao: Direcao
   temasPessoais: Tema2[]
   capas: Record<string, string[]> // capa escolhida de cada coleção (ids de referências)
@@ -118,12 +124,14 @@ export interface Config2 {
 export const CONFIG2_PADRAO: Config2 = {
   prioridade: HIERARQUIA_PADRAO, desligadas: [], fontesOff: [], adaptativo: true, exploracao: 15,
   influencia: { colecoes: 2, acervo: 2, pinterest: 3, artistas: 2, curtidas: 2, paineis: 2 },
-  colecoes: {}, direcao: { interesses: [], temas: [], epocas: [] }, temasPessoais: [], capas: {}, visual: true,
+  colecoes: {}, interesse: {}, pesos: PESOS_PADRAO, direcao: { interesses: [], temas: [], epocas: [] }, temasPessoais: [], capas: {}, visual: true,
 }
 function completar(v?: Partial<Config2>): Config2 {
   const c = { ...CONFIG2_PADRAO, ...(v ?? {}) }
   c.influencia = { ...CONFIG2_PADRAO.influencia, ...(v?.influencia ?? {}) }
   c.direcao = { ...CONFIG2_PADRAO.direcao, ...(v?.direcao ?? {}) }
+  c.pesos = { ...PESOS_PADRAO, ...(v?.pesos ?? {}) }
+  c.interesse = { ...(v?.interesse ?? {}) }
   // categorias novas (de versões futuras) entram no fim da ordem
   c.prioridade = [...(c.prioridade ?? []).filter((x) => CATEGORIAS[x]), ...HIERARQUIA_PADRAO.filter((x) => !(c.prioridade ?? []).includes(x))]
   return c
@@ -138,6 +146,7 @@ export function useConfig2(): Config2 {
   return completar(v?.valor as Partial<Config2> | undefined)
 }
 export const nivelDaColecao = (cfg: Config2, id: string): Nivel => cfg.colecoes[id] ?? 2
+export const interesseDaColecao = (cfg: Config2, id: string): Nivel => cfg.interesse[id] ?? 2
 
 /* ---------------- perfil experimental ---------------- */
 export type Perfil2 = Perfil & {
@@ -146,6 +155,8 @@ export type Perfil2 = Perfil & {
   salvosItens?: ItemDescoberta[]
   abertos?: string[]
   escondidosVisual?: { quando: number; itens: ItemDescoberta[] }
+  /** referências do Acervo já mostradas no bloco Redescobrir */
+  redescobertos?: string[]
 }
 /**
  * Perfil de gosto de Referências 2. Na primeira vez começa como uma cópia do perfil do Descobrir original
@@ -366,8 +377,8 @@ export async function termosDoPinterest(cfg: Config2, n = 16): Promise<[string, 
 }
 
 /* ---------------- planejamento dos lotes ---------------- */
-export type Modo2 = 'para-voce' | 'temas' | 'pinterest' | 'artistas' | 'explorar'
-export const MODOS2: [Modo2, string][] = [['para-voce', 'Para você'], ['temas', 'Temas'], ['pinterest', 'Pinterest'], ['artistas', 'Artistas'], ['explorar', 'Explorar']]
+export type Modo2 = 'para-voce' | 'temas' | 'artistas' | 'explorar'
+export const MODOS2: [Modo2, string][] = [['para-voce', 'Para você'], ['temas', 'Temas'], ['artistas', 'Artistas'], ['explorar', 'Explorar']]
 export interface Filtros2 { fontes: Categoria[]; epoca: Epoca2; linguagens: string[]; temas: string[]; interacao: 'todas' | 'curtidas' | 'nao-vistas' | 'salvas' | 'ocultadas' }
 export const FILTROS2_VAZIO: Filtros2 = { fontes: [], epoca: 'todas', linguagens: [], temas: [], interacao: 'todas' }
 export const nFiltros2 = (f: Filtros2) => f.fontes.length + (f.epoca !== 'todas' ? 1 : 0) + f.linguagens.length + f.temas.length + (f.interacao !== 'todas' ? 1 : 0)

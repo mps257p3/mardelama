@@ -89,7 +89,8 @@ export default function Acervo2() {
           { l: 'Nova referência', icon: <Plus size={16} />, to: `${BASE2}/nova` },
           { l: imp ?? 'Importar pasta', icon: <FolderInput size={16} />, disabled: !!imp, onClick: () => pasta.current?.click() },
           { l: 'Importar do Instagram', icon: <AtSign size={16} />, to: '/referencias/instagram' },
-          { l: 'Pinterest', icon: <Pin size={16} />, to: '/referencias/pinterest' },
+          { l: 'Importações', secao: true },
+          { l: 'Pinterest', icon: <Pin size={16} />, to: `${BASE2}/acervo/pinterest` },
         ]} />
       </>}>
         <div className="ref2-busca">

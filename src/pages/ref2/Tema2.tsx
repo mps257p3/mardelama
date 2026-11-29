@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Camera, Cloud, Compass, Image as ImageIcon, Pencil, RefreshCw, Search, Sparkles, X } from 'lucide-react'
+import { Camera, Cloud, Compass, Image as ImageIcon, Pencil, RefreshCw, Search, SlidersHorizontal, Sparkles, X } from 'lucide-react'
 import { db, type Artista, type Referencia } from '../../db/schema'
 import type { ItemDescoberta } from '../../lib/fontes'
-import { buscarLote, diversificar } from '../../lib/curadoria'
+import { buscarLote, chaveAutor } from '../../lib/curadoria'
 import { buscarPorFoto, iaConfigurada } from '../../lib/iaRepertorio'
-import { contar, contarMostrados, lerConfig2, lerPerfil2, perfilDeBusca, useConfig2 } from '../../lib/ref2'
-import { citaAlguma, editarTema, falaDoTema, lerLeituraTema, lerTemaComIA, planejarTema, type LeituraTema, type Tema } from '../../lib/temas2'
+import { contar, contarMostrados, lerConfig2, lerPerfil2, perfilDeBusca, useConfig2, type Nivel } from '../../lib/ref2'
+import { diversificar2, ficaNaTela, notaFinal, passaNoSentido } from '../../lib/relevancia2'
+import { PesquisaIA } from '../bib/art/PesquisaIA'
+import { citaAlguma, editarTema, esteticaDo, interesseDo, lerLeituraTema, lerTemaComIA, planejarTema, subtemasDe, type LeituraTema, type Tema } from '../../lib/temas2'
 import { normaliza, textoBusca } from '../../lib/filtros'
 import { imagemDaRef, imagemDeUrl, semelhanca, vetorDe } from '../../lib/visao'
 import { Menu } from '../../ui/Menu'
@@ -18,9 +20,10 @@ import { ImgObra } from '../bib/art/ImgObra'
 import { obraDeCapa } from '../bib/art/Artistas'
 import { ImgRef, temImagem } from '../ref/ImgRef'
 import { VisorRefs } from '../ref/VisorRefs'
-import { useEstadoVisao, useFiltroVisual, type Alvo } from '../ref/filtroVisual'
+import { useEstadoVisao } from '../ref/filtroVisual'
+import { useLeituraVisual, type Alvo2 } from './filtroVisual2'
 import { Mural2, useAcoes2, Visor2 } from './Feed2'
-import { EditarColecoesTema, useDadosTemas } from './Temas2'
+import { EditarColecoesTema, NIVEIS_EST, NIVEIS_INT, SeletorNivel, useDadosTemas } from './Temas2'
 import { BASE2 } from './Topo2'
 
 type Aba = 'descobrir' | 'acervo' | 'artistas'
@@ -37,27 +40,40 @@ export default function Tema2() {
   const [aba, setAba] = useState<Aba>('descobrir')
   const [editar, setEditar] = useState(false)
   const [capa, setCapa] = useState(false)
+  const [params, setParams] = useState(false)
+  const [ocupado, setOcupado] = useState(false)
+  const [rodada, setRodada] = useState(0)
   const x = useMemo(() => (t && d ? d.dados(t) : undefined), [t, d])
   if (!d) return <div className="page ref2" />
   if (!t || !x) return <div className="page ref2"><Voltar to={`${BASE2}/descobrir`}>Temas</Voltar><div className="empty"><span className="serif">Este tema não existe mais.</span></div></div>
   const doTema = [...x.daColecao, ...x.doAssunto]
+  const subs = subtemasDe(t, d.e.lista)
+  const pai = t.pai ? d.e.lista.find((y) => y.id === t.pai) : undefined
   return (
     <div className="page ref2 ref2-tema-pag">
       <Voltar to={`${BASE2}/descobrir`}>Temas</Voltar>
       <div className="pag-head"><h1 className="pag-titulo">{t.nome}</h1>
-        <div className="icones"><Menu itens={[
+        <div className="icones">
+          {aba === 'descobrir' && <button className="iconbtn" aria-label={ocupado ? 'Buscando' : 'Atualizar'} title="Atualizar" onClick={() => setRodada((n) => n + 1)}><RefreshCw size={17} className={ocupado ? 'gira' : ''} /></button>}
+          <Menu itens={[
           { l: 'Editar tema e coleções', icon: <Pencil size={16} />, onClick: () => setEditar(true) },
+          { l: 'Influência na curadoria', icon: <SlidersHorizontal size={16} />, onClick: () => setParams(true) },
           { l: 'Trocar a capa', icon: <ImageIcon size={16} />, onClick: () => setCapa(true) },
         ]} /></div>
       </div>
+      {(pai || subs.length > 0) && <div className="chips wrap ref2-subtemas">
+        {pai && <Link className="chip" to={`${BASE2}/temas/${pai.id}`}>Subtema de {pai.nome}</Link>}
+        {subs.map((s) => <Link key={s.id} className="chip" to={`${BASE2}/temas/${s.id}`}>{s.nome}</Link>)}
+      </div>}
       {x.capa && <figure className="destaque esm-capa ref2-tema-banner"><ImgRef r={x.capa} /></figure>}
       <nav className="abas-t">
         {([['descobrir', 'Descobrir'], ['acervo', 'Meu acervo'], ['artistas', 'Artistas']] as [Aba, string][]).map(([k, l]) =>
           <button key={k} className={aba === k ? 'on' : ''} onClick={() => setAba(k)}>{l}{k === 'acervo' ? <span>{doTema.length}</span> : null}</button>)}
       </nav>
-      {aba === 'descobrir' && <DescobrirTema t={t} rs={x.daColecao.length ? x.daColecao : x.doAssunto} ancoras={x.ancoras} />}
+      {aba === 'descobrir' && <DescobrirTema key={t.id} t={t} rs={x.daColecao.length ? x.daColecao : x.doAssunto} ancoras={x.ancoras} rodada={rodada} onOcupado={setOcupado} />}
       {aba === 'acervo' && <AcervoTema daColecao={x.daColecao} doAssunto={x.doAssunto} />}
       {aba === 'artistas' && <ArtistasTema refs={doTema} ancoras={x.ancoras} />}
+      {params && <ParametrosTema t={t} onClose={() => setParams(false)} />}
       {editar && <EditarColecoesTema tema={t} onClose={() => setEditar(false)} />}
       {capa && <CapaTema t={t} rs={doTema} onClose={() => setCapa(false)} />}
     </div>
@@ -65,7 +81,7 @@ export default function Tema2() {
 }
 
 /* ---------------- Descobrir do tema ---------------- */
-function DescobrirTema({ t, rs, ancoras }: { t: Tema; rs: Referencia[]; ancoras: string[] }) {
+function DescobrirTema({ t, rs, ancoras, rodada: pedido, onOcupado }: { t: Tema; rs: Referencia[]; ancoras: string[]; rodada: number; onOcupado: (b: boolean) => void }) {
   const toast = useToast()
   const cfg = useConfig2()
   const cache = useRef(memoria.get(t.id))
@@ -79,6 +95,9 @@ function DescobrirTema({ t, rs, ancoras }: { t: Tema; rs: Referencia[]; ancoras:
   const [leitura, setLeitura] = useState<LeituraTema>()
   const [lendoIA, setLendoIA] = useState(false)
   const rodada = useRef(0); const ocupado = useRef(false); const fim = useRef<HTMLDivElement>(null)
+  const monte = useRef<ItemDescoberta[]>([])
+  const sentido = useMemo(() => ({ ancoras, focado: true }), [ancoras])
+  const interesse = useCallback((): Nivel => interesseDo(t), [t])
   const itensRef = useRef(itens); useEffect(() => { itensRef.current = itens }, [itens])
   // o que já está no Acervo nunca aparece como descoberta nova
   const guardados = useLiveQuery(async () => {
@@ -97,30 +116,41 @@ function DescobrirTema({ t, rs, ancoras }: { t: Tema; rs: Referencia[]; ancoras:
       const [perfil, conf] = await Promise.all([lerPerfil2(), lerConfig2()])
       const pedidos = await planejarTema(t, rs, ancoras, 10, b.tipo === 'texto' ? b.q : b.tipo === 'foto' ? b.consultas : undefined)
       const conhecidos = new Set([...(novo ? [] : itensRef.current.map((i) => i.id)), ...(perfil.ocultados ?? [])])
-      let trocar = novo
-      const somar = (xs: ItemDescoberta[], final = false) => setItens((prev) => {
-        const antes = trocar ? [] : prev; trocar = false
+      if (novo) { itensRef.current = []; monte.current = [] }
+      // sentido antes de tudo (o assunto do tema conta como pedido), depois a nota sem a parte visual, depois a diversidade
+      // (pesquisa focada: o tema pode se concentrar, mas artista, série, fonte e duplicadas continuam variando)
+      const somar = (xs: ItemDescoberta[], final = false) => {
+        const antes = itensRef.current
         const ids = new Set(antes.map((i) => i.id)); const g = guardadosRef.current
-        const fx = xs.filter((i) => !ids.has(i.id) && !g.has(i.id) && !g.has(i.imagemGrande) && !g.has(i.imagem))
-        // o que cita o assunto vem primeiro dentro de cada leva
-        const ord = [...fx.filter((i) => falaDoTema(i, ancoras)), ...fx.filter((i) => !falaDoTema(i, ancoras))]
-        const novosX = diversificar(ord, antes, 2, 3)
+        const bons = xs.filter((i) => !ids.has(i.id) && !g.has(i.id) && !g.has(i.imagemGrande) && !g.has(i.imagem) && passaNoSentido(i, sentido))
+          .map((i) => ({ i, n: notaFinal(i, conf, interesse, undefined, sentido) })).sort((a, c) => c.n - a.n).map((a) => a.i)
+        const { out, sobra } = diversificar2([...monte.current, ...bons], antes, true)
+        monte.current = sobra
+        let extra: ItemDescoberta[] = []
+        if (final && antes.length + out.length < 8 && sobra.length) { extra = sobra.slice(0, 8 - antes.length - out.length); monte.current = sobra.slice(extra.length) }
+        const novosX = [...out, ...extra]
         contarMostrados(novosX)
         const l = [...antes, ...novosX]
+        itensRef.current = l; setItens(l)
         if (final) memoria.set(t.id, { itens: l.slice(-300), quando: Date.now(), busca: b })
-        return l
-      })
+      }
       const { itens: vindos, estados } = await buscarLote(perfilDeBusca(perfil, conf), pedidos, conhecidos, 6, rodada.current, 'todas', (xs) => somar(xs))
       somar(vindos, true)
       for (const e of estados) contar(['f:' + e.id], e.ok ? { ok: 1 } : { falhas: 1 }, e.ok ? { ultimoOk: e.quando } : { ultimaFalha: e.quando, erro: e.erro })
       setVazias((v) => (vindos.length ? 0 : v + 1))
     } finally { ocupado.current = false; setCarregando(false) }
-  }, [t, rs, ancoras, busca])
+  }, [t, rs, ancoras, busca, sentido, interesse])
+  useEffect(() => () => onOcupado(false), [onOcupado])
+  const ultimoPedido = useRef(pedido)
+  useEffect(() => {
+    if (ultimoPedido.current === pedido) return
+    ultimoPedido.current = pedido; setVazias(0); carregar(true)
+  }, [pedido, carregar])
 
   useEffect(() => {
     const c = cache.current; cache.current = undefined
     if (c && c.itens.length && Date.now() - c.quando < VALIDADE) return
-    setItens([]); carregar(true)
+    carregar(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [t.id])
   useEffect(() => {
@@ -160,15 +190,15 @@ function DescobrirTema({ t, rs, ancoras }: { t: Tema; rs: Referencia[]; ancoras:
   /* olhar do app: compara com as imagens das coleções do tema (não com todo o seu gosto) */
   const estV = useEstadoVisao()
   const chaveCtx = 'tema:' + t.id + ':' + (busca.tipo === 'foto' ? busca.url : busca.tipo === 'texto' ? busca.q : '')
-  const alvoDe = (): Alvo => busca.tipo === 'foto'
-    ? { modo: 'ordenar', chave: 'foto:' + busca.url, imagens: async () => [imagemDeUrl(busca.url)] }
-    : { modo: 'ordenar', chave: 'tema:' + t.id, imagens: async () => rs.filter(temImagem).sort((a, b) => b.atualizadoEm - a.atualizadoEm).slice(0, 60).map(imagemDaRef).filter((v): v is NonNullable<typeof v> => !!v) }
-  const { notas, lendo } = useFiltroVisual(itens, alvoDe, chaveCtx, cfg.visual)
-  // sentido primeiro: o que cita o assunto fica; o que não cita só fica se o olhar do app confirmar que é parecido com o tema
-  const semOlhar = !cfg.visual || estV.fase === 'erro'
-  const mostrar = itens.filter((i) => { if (falaDoTema(i, ancoras)) return true; const n = notas.get(i.id); return n ? n.n >= n.limiar : semOlhar })
-  const status = lendoFoto ? 'Lendo a sua imagem…' : lendoIA ? 'Lendo as pastas do tema…' : carregando ? 'Buscando no tema…'
-    : estV.fase === 'baixando' && cfg.visual ? 'Preparando o olhar do app…' : lendo > 0 ? 'Comparando com as pastas do tema…' : undefined
+  // compara com as imagens das coleções do tema (não com todo o seu gosto); com influência estética nenhuma, não compara
+  const comparar = cfg.visual && estV.fase !== 'erro' && (busca.tipo === 'foto' || esteticaDo(t) > 0)
+  const alvoDe = (): Alvo2 => busca.tipo === 'foto'
+    ? { chave: 'foto:' + busca.url, imagens: async () => [imagemDeUrl(busca.url)] }
+    : { chave: 'tema:' + t.id + ':' + rs.length, imagens: async () => rs.filter(temImagem).sort((a, b) => b.atualizadoEm - a.atualizadoEm).slice(0, 60).map(imagemDaRef).filter((v): v is NonNullable<typeof v> => !!v) }
+  const { notas, lendo } = useLeituraVisual(itens, alvoDe, chaveCtx, comparar)
+  useEffect(() => { onOcupado(carregando || lendoFoto || lendoIA || lendo > 0) }, [carregando, lendoFoto, lendoIA, lendo, onOcupado])
+  const mostrar = itens.filter((i) => ficaNaTela(i, cfg, interesse, notas.get(i.id), sentido))
+  const status = lendoFoto ? 'Lendo a sua imagem…' : lendoIA ? 'Lendo as pastas do tema…' : carregando && !itens.length ? 'Buscando no tema…' : undefined
 
   return <>
     <div className="ref2-busca">
@@ -185,12 +215,12 @@ function DescobrirTema({ t, rs, ancoras }: { t: Tema; rs: Referencia[]; ancoras:
       {leitura ? <p><Sparkles size={12} /> {leitura.resumo}</p> : <p className="faint">Buscas guiadas pelas pastas do tema: o assunto vai em toda consulta e o que já está no Acervo não aparece.</p>}
       <button className="btn sm ghost" disabled={lendoIA} onClick={lerComIA}><Cloud size={13} />{leitura ? 'Ler de novo com IA' : 'Ler o tema com IA'}</button>
     </div>}
+    {status && <p className="faint ref2-carregando" role="status">{status}</p>}
     {mostrar.length === 0 && !carregando && !lendoFoto ? <div className="empty"><Compass size={26} strokeWidth={1.1} />
       <span className="serif">{itens.length ? 'Nada com relação clara com o tema nesta leva.' : 'Nada por aqui ainda.'}</span>
       <button className="btn sm" onClick={() => { setItens([]); carregar(true) }}><RefreshCw size={14} />Buscar de novo</button>
     </div> : <Mural2 itens={mostrar} salvos={salvos} ocultadas={false} onAbrir={(i) => { setVisor(i); abriu(mostrar[i]) }} onAgir={agir} />}
     <div ref={fim} style={{ height: 1 }} />
-    {status && <div className="ref2-status" role="status"><RefreshCw size={13} className="gira" />{status}</div>}
     {visor != null && mostrar[visor] && <Visor2 itens={mostrar} inicio={visor} curtidos={curtidos} salvos={salvos} onClose={() => setVisor(undefined)} onAgir={agir} onVer={abriu} />}
     {extras}
   </>
@@ -239,6 +269,7 @@ function AcervoTema({ daColecao, doAssunto }: { daColecao: Referencia[]; doAssun
 /* ---------------- Artistas do tema ---------------- */
 function ArtistasTema({ refs, ancoras }: { refs: Referencia[]; ancoras: string[] }) {
   const [q, setQ] = useState('')
+  const [pesquisar, setPesquisar] = useState<string>()
   const dados = useLiveQuery(async () => ({ artistas: (await db.artistas.toArray()).filter((a) => !a.excluido), obras: (await db.obras.toArray()).filter((o) => !o.excluido) }), [])
   const lista = useMemo(() => {
     if (!dados) return undefined
@@ -253,6 +284,17 @@ function ArtistasTema({ refs, ancoras }: { refs: Referencia[]; ancoras: string[]
       return { a, ponto, n }
     }).filter((x) => x.ponto >= 2).sort((x, y) => y.ponto - x.ponto)
   }, [dados, refs, ancoras])
+  // novos: autores com obra guardada no tema que ainda não têm estudo na Biblioteca (relação comprovada pela própria referência)
+  const novos = useMemo(() => {
+    if (!dados) return []
+    const conhecidos = new Set(dados.artistas.map((a) => chaveAutor(a.nome)))
+    const m = new Map<string, { nome: string; r: Referencia; n: number }>()
+    for (const r of refs) {
+      const k = chaveAutor(r.autor); if (!k || !r.autor || conhecidos.has(k) || /pinterest|desconhecid|unknown|anonymous|anônim/i.test(r.autor)) continue
+      const c = m.get(k); if (c) c.n++; else m.set(k, { nome: r.autor.trim(), r, n: 1 })
+    }
+    return [...m.values()].sort((a, b) => b.n - a.n).slice(0, 12)
+  }, [dados, refs])
   if (!lista || !dados) return null
   const nq = normaliza(q.trim())
   const vis = nq ? lista.filter((x) => normaliza(x.a.nome + ' ' + (x.a.linguagem ?? '')).includes(nq)) : lista
@@ -264,7 +306,34 @@ function ArtistasTema({ refs, ancoras }: { refs: Referencia[]; ancoras: string[]
         <span className="txt"><span className="pais">{a.pais.join(' / ')}</span><span className="nome">{a.nome}</span>
           <span className="tracos">{n ? `${n} ${n === 1 ? 'referência' : 'referências'} do tema` : a.linguagem ?? a.especialidade ?? ''}</span></span>
       </Link> })}</div>}
+    {!nq && novos.length > 0 && <>
+      <p className="ref2-secao-t">Novos artistas no tema</p>
+      <p className="faint" style={{ fontSize: 12, margin: '-4px 0 8px' }}>Autores de referências guardadas neste tema que ainda não estão na Biblioteca.</p>
+      <div className="ref2-novos-art">{novos.map((s) => <div key={s.nome} className="ref2-novo-art">
+        <span className="ph">{temImagem(s.r) ? <ImgRef r={s.r} /> : null}</span>
+        <div className="txt">
+          <span className="nome">{s.nome}</span>
+          <span className="faint">{s.n} {s.n === 1 ? 'referência' : 'referências'} no tema · “{s.r.titulo}”</span>
+          <button className="btn sm ghost" onClick={() => setPesquisar(s.nome)}><Sparkles size={13} />Adicionar à Biblioteca</button>
+        </div>
+      </div>)}</div>
+    </>}
+    {pesquisar && <PesquisaIA nomeInicial={pesquisar} onClose={() => setPesquisar(undefined)} />}
   </>
+}
+
+/* ---------------- influência do tema na curadoria ---------------- */
+function ParametrosTema({ t, onClose }: { t: Tema; onClose: () => void }) {
+  return <Sheet label={`Influência de ${t.nome}`} onClose={onClose}>
+    <h3>Influência de {t.nome}</h3>
+    <p className="faint" style={{ fontSize: 12.5, margin: '4px 0 10px' }}>Vale só para Referências 2. As pastas do Pinterest não mudam.{t.provisorio ? ' Os valores atuais são provisórios.' : ''}</p>
+    <div className="filtro-sec"><div className="filtro-tit"><span>Influência estética</span></div>
+      <SeletorNivel valor={esteticaDo(t)} niveis={NIVEIS_EST} onMudar={(n) => editarTema(t.id, { estetica: n, provisorio: false })} />
+      <p className="faint" style={{ fontSize: 12, marginTop: 6 }}>Quanto as imagens deste tema ensinam o olhar do app (formas, cores, texturas).</p></div>
+    <div className="filtro-sec"><div className="filtro-tit"><span>Interesse temático</span></div>
+      <SeletorNivel valor={interesseDo(t)} niveis={NIVEIS_INT} onMudar={(n) => editarTema(t.id, { interesse: n, provisorio: false })} />
+      <p className="faint" style={{ fontSize: 12, marginTop: 6 }}>Quanto o assunto deste tema aparece no Para você.</p></div>
+  </Sheet>
 }
 
 /* ---------------- capa do tema ---------------- */

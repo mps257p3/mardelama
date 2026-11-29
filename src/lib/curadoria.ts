@@ -99,7 +99,7 @@ export function chaveAutor(a?: string) {
   return s.split(/\s+/).filter((w) => w.length > 1).sort().join(' ')
 }
 /** Mesma série: mesma consulta na mesma fonte (ex.: vários pratos da mesma coleção vindos de uma busca). */
-const chaveSerie = (x: ItemDescoberta) => x.fonte + '|' + (x.consulta ?? '')
+export const chaveSerie = (x: ItemDescoberta) => x.fonte + '|' + (x.consulta ?? '')
 
 /**
  * Mistura o lote antes de ir para a tela: no máximo `porAutor` obras do mesmo artista e `porSerie` da mesma série,
@@ -208,7 +208,7 @@ export async function sementesDoAcervo() {
   return [...c].sort((a, b) => b[1] - a[1]).slice(0, 12)
 }
 
-export interface Pedido { q: string; universo?: string; fonte?: FonteId; /** ordem de fontes preferida (Referências 2): tenta nesta ordem */ fontes?: FonteId[]; /** categoria de fonte (Referências 2) */ cat?: string; soMuseus?: boolean; tema?: string; /** só fica o resultado que cita este nome (busca por artista) */ nome?: string; tipo: 'proximo' | 'adjacente' | 'experimental' | 'busca' | 'semelhantes'; motivo?: string }
+export interface Pedido { q: string; universo?: string; fonte?: FonteId; /** ordem de fontes preferida (Referências 2): tenta nesta ordem */ fontes?: FonteId[]; /** categoria de fonte (Referências 2) */ cat?: string; /** tema de Referências 2 que pediu a consulta */ tema2?: string; soMuseus?: boolean; tema?: string; /** só fica o resultado que cita este nome (busca por artista) */ nome?: string; tipo: 'proximo' | 'adjacente' | 'experimental' | 'busca' | 'semelhantes'; motivo?: string }
 
 /** Termos com peso: o aprendido + um reforço para o que foi curtido/salvo recentemente (meia-vida de 14 dias). */
 export function pesosDoGosto(perfil: Perfil) {
@@ -438,7 +438,7 @@ export async function buscarLote(perfil: Perfil, pedidos: Pedido[], conhecidos: 
         // acervo pequeno para essa consulta: a página sorteada veio vazia, volta para uma das primeiras
         if (!xs.length && pagina > 1 && !periodo) xs = await f.buscar(p.q, porConsulta, 1 + Math.floor(Math.random() * Math.min(2, pagina - 1)))
         estados.set(f.id, { id: f.id, ok: true, quando: Date.now() })
-        const prontos = xs.map((x) => ({ ...x, universo: p.universo, consulta: p.q, motivo: p.motivo, artista: p.nome, ...(p.cat ? { cat: p.cat } : {}) }))
+        const prontos = xs.map((x) => ({ ...x, universo: p.universo, consulta: p.q, motivo: p.motivo, artista: p.nome, ...(p.cat ? { cat: p.cat } : {}), ...(p.tema2 ? { tema2: p.tema2 } : {}) }))
         avisar(prontos)
         return prontos
       } catch (e) {

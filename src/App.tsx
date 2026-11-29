@@ -55,6 +55,8 @@ const GerenciarColecoes = carregar(() => import('./pages/ref2/Colecoes2').then((
 const Paineis2 = carregar(() => import('./pages/ref2/Paineis2'))
 const Curadoria2 = carregar(() => import('./pages/ref2/Curadoria2'))
 const Tema2 = carregar(() => import('./pages/ref2/Tema2'))
+const Artista2 = carregar(() => import('./pages/ref2/Artistas2'))
+const Pinterest2 = carregar(() => import('./pages/ref2/Pinterest2'))
 const PainelEditor = carregar(() => import('./pages/ref/PainelEditor'))
 const Compartilhar = carregar(() => import('./pages/ref/Compartilhar'))
 const Biblioteca = carregar(() => import('./pages/bib/Biblioteca'))
@@ -154,6 +156,9 @@ export default function App() {
           <Route path="referencias-2/paineis/:id" element={<PainelEditor voltar="/referencias-2/paineis" refs="/referencias-2" />} />
           <Route path="referencias-2/curadoria" element={<Curadoria2 />} />
           <Route path="referencias-2/temas/:id" element={<Tema2 />} />
+          <Route path="referencias-2/artistas/:id" element={<Artista2 />} />
+          <Route path="referencias-2/acervo/pinterest" element={<Pinterest2 />} />
+          <Route path="referencias-2/acervo/pinterest/exportacao" element={<ImportarPinterest voltar="/referencias-2/acervo/pinterest" destino="/referencias-2/acervo" rotulo="Pinterest" soExportacao />} />
           <Route path="referencias-2/nova" element={<ReferenciaForm key="nova2" base="/referencias-2" />} />
           <Route path="referencias-2/:id" element={<ReferenciaDetalhe base="/referencias-2" />} />
           <Route path="referencias-2/:id/editar" element={<ReferenciaForm base="/referencias-2" />} />

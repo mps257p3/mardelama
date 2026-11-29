@@ -17,10 +17,12 @@ import { estadoVisao } from '../../lib/visao'
 import { useToast } from '../../ui/toast'
 import { Voltar } from '../../ui/Voltar'
 import { useGrupos } from '../../db/hooks'
-import { SeletorInfluencia } from './Colecoes2'
+import { esteticaDo, interesseDo, editarTema, ordenarTemas, useTemas } from '../../lib/temas2'
+import { PESOS_PADRAO as PESOS_REL, type PesosRelevancia as Pesos } from '../../lib/ref2'
+import { NIVEIS_EST, NIVEIS_INT, SeletorNivel } from './Temas2'
 import { BASE2 } from './Topo2'
 
-const SECOES: [string, string][] = [['direcao', 'Direção da pesquisa'], ['repertorio', 'Meu repertório'], ['fontes', 'Fontes de descoberta'], ['diversidade', 'Diversidade do feed'], ['ia', 'Inteligência artificial'], ['historico', 'Histórico de aprendizado']]
+const SECOES: [string, string][] = [['direcao', 'Direção da pesquisa'], ['temas', 'Temas e coleções'], ['pesos', 'Pesos da relevância'], ['repertorio', 'Meu repertório'], ['fontes', 'Fontes de descoberta'], ['diversidade', 'Diversidade do feed'], ['ia', 'Inteligência artificial'], ['historico', 'Histórico de aprendizado']]
 const dataHora = (t?: number) => (t ? new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—')
 
 /** Curadoria de Referências 2: tudo o que guia o feed, num lugar só. Nada aqui muda a versão atual. */
@@ -33,6 +35,8 @@ export default function Curadoria2() {
       <p className="faint" style={{ margin: '-6px 0 14px', fontSize: 14 }}>Três coisas separadas guiam o feed: <b>de onde</b> vêm as imagens (fontes), <b>o que define o seu gosto</b> (repertório) e <b>o que você quer explorar agora</b> (direção). Tudo aqui vale só para Referências 2.</p>
       <nav className="chips wrap ref2-indice">{SECOES.map(([id, l]) => <a key={id} className="chip" href={'#' + id} onClick={(e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>{l}</a>)}</nav>
       <Direcao />
+      <TemasEColecoes />
+      <PesosRelevancia />
       <Repertorio />
       <Fontes />
       <Diversidade />
@@ -86,13 +90,11 @@ const ROT_INF: [keyof Influencias, string, string][] = [
 ]
 function Repertorio() {
   const cfg = useConfig2()
-  const grupos = useGrupos()
   const toast = useToast()
   const [rep, setRep] = useState<RepertorioSalvo>()
   const [termos, setTermos] = useState<[string, number][]>()
   const [leit, setLeit] = useState<LeituraEstetica>()
   const [lendo, setLendo] = useState(false)
-  const [verCol, setVerCol] = useState(false)
   const nPins = useLiveQuery(() => db.referencias.filter((r) => ehPin(r) && !r.excluido).count(), [], 0)
   useEffect(() => { lerRepertorio().then(setRep); lerLeituraPinterest().then(setLeit) }, [])
   useEffect(() => { termosDoRepertorio(cfg, 14).then(setTermos) }, [cfg.atualizadoEm]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -121,11 +123,53 @@ function Repertorio() {
         <div className="seg">{NIVEIS.map(([n, nl]) => <button key={n} className={cfg.influencia[k] === n ? 'on' : ''} onClick={() => salvarConfig2({ influencia: { ...cfg.influencia, [k]: n as Nivel } })}>{nl}</button>)}</div>
       </div>)}
     </div>
-    <div className="filtro-sec"><div className="filtro-tit"><span>Influência de cada coleção</span><button className="btn sm ghost" onClick={() => setVerCol(!verCol)}>{verCol ? 'Fechar' : `Ver ${grupos.length}`}</button></div>
-      <p className="faint" style={{ fontSize: 12.5, margin: 0 }}>Ex.: esculturas de animais em alta, organização do ateliê em baixa. A coleção e as imagens não mudam.</p>
-      {verCol && <div className="ref2-gerenciar" style={{ marginTop: 10 }}>{[...grupos].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).map((g) => <div key={g.id} className="ref2-ger-linha"><div className="ref2-ger-topo"><span className="t">{g.nome}{g.rss ? <span className="s">Pinterest</span> : null}</span></div><SeletorInfluencia id={g.id} /></div>)}</div>}
-    </div>
+    <p className="faint" style={{ fontSize: 12.5 }}>A influência de cada tema e de cada coleção fica em <a href="#temas" onClick={(e) => { e.preventDefault(); document.getElementById('temas')?.scrollIntoView({ behavior: 'smooth' }) }}>Temas e coleções</a>.</p>
     {termos && termos.length > 0 && <p className="faint" style={{ fontSize: 12.5 }}>Pistas do repertório agora: {termos.map(([t]) => t).join(', ')}.</p>}
+  </Secao>
+}
+
+/* ---------- Temas e coleções: dois parâmetros independentes ---------- */
+function TemasEColecoes() {
+  const cfg = useConfig2()
+  const e = useTemas()
+  const grupos = useGrupos()
+  const [verCol, setVerCol] = useState(false)
+  const lista = e ? ordenarTemas(e.lista) : []
+  return <Secao id="temas" titulo="Temas e coleções" desc="Influência estética: quanto as imagens ensinam o olhar do app. Interesse temático: quanto o assunto aparece no Para você. São independentes e valem só aqui; as pastas do Pinterest não mudam.">
+    {!lista.length && <p className="faint" style={{ fontSize: 13 }}>Nenhum tema ainda. Eles nascem das suas pastas do Pinterest no modo Temas.</p>}
+    <div className="ref2-gerenciar">{lista.map((t) => <div key={t.id} className={'ref2-ger-linha' + (t.pai ? ' sub' : '')}>
+      <div className="ref2-ger-topo"><span className="t">{t.nome}<span className="s">{t.colecoes.length} {t.colecoes.length === 1 ? 'coleção' : 'coleções'}{t.provisorio ? ' · valores provisórios' : ''}</span></span></div>
+      <div className="ref2-par"><span className="faint">Estética</span><SeletorNivel valor={esteticaDo(t)} niveis={NIVEIS_EST} onMudar={(n) => editarTema(t.id, { estetica: n, provisorio: false })} /></div>
+      <div className="ref2-par"><span className="faint">Interesse</span><SeletorNivel valor={interesseDo(t)} niveis={NIVEIS_INT} onMudar={(n) => editarTema(t.id, { interesse: n, provisorio: false })} /></div>
+    </div>)}</div>
+    <div className="filtro-sec" style={{ marginTop: 14 }}><div className="filtro-tit"><span>Cada coleção</span><button className="btn sm ghost" onClick={() => setVerCol(!verCol)}>{verCol ? 'Fechar' : `Ver ${grupos.length}`}</button></div>
+      <p className="faint" style={{ fontSize: 12.5, margin: 0 }}>Ajuste fino dentro do tema. Ex.: uma pasta de logos pode ter estética baixa sem tirar o tema inteiro.</p>
+      {verCol && <div className="ref2-gerenciar" style={{ marginTop: 10 }}>{[...grupos].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).map((g) => <div key={g.id} className="ref2-ger-linha">
+        <div className="ref2-ger-topo"><span className="t">{g.nome}{g.rss ? <span className="s">Pinterest</span> : null}</span></div>
+        <div className="ref2-par"><span className="faint">Estética</span><SeletorNivel valor={cfg.colecoes[g.id] ?? 2} niveis={NIVEIS_EST} onMudar={(n) => salvarConfig2({ colecoes: { ...cfg.colecoes, [g.id]: n } })} /></div>
+        <div className="ref2-par"><span className="faint">Interesse</span><SeletorNivel valor={cfg.interesse[g.id] ?? 2} niveis={NIVEIS_INT} onMudar={(n) => salvarConfig2({ interesse: { ...cfg.interesse, [g.id]: n } })} /></div>
+      </div>)}</div>}
+    </div>
+  </Secao>
+}
+
+/* ---------- Pesos da relevância ---------- */
+const ROT_PESOS: [keyof Pesos, string, string][] = [
+  ['semantico', 'Contexto artístico', 'O resultado é obra e fala do que foi pedido.'],
+  ['visual', 'Afinidade visual', 'Parecido com as imagens do tema ou do repertório.'],
+  ['tema', 'Interesse temático', 'O interesse que você deu ao tema.'],
+  ['fonte', 'Qualidade da fonte', 'Museus, revistas e artistas acima de fontes abertas.'],
+]
+function PesosRelevancia() {
+  const cfg = useConfig2()
+  const p = cfg.pesos
+  const tot = p.semantico + p.visual + p.tema + p.fonte || 1
+  return <Secao id="pesos" titulo="Pesos da relevância" desc="Como cada parte pesa na nota de um resultado. Antes da nota, o resultado precisa ter relação mínima de sentido com a pesquisa.">
+    {ROT_PESOS.map(([k, l, d]) => <div key={k} className="ref2-inf">
+      <div><b>{l} · {Math.round(p[k] / tot * 100)}%</b><span className="faint">{d}</span></div>
+      <input type="range" min={0} max={60} step={5} value={p[k]} aria-label={l} onChange={(ev) => salvarConfig2({ pesos: { ...p, [k]: Number(ev.target.value) } })} />
+    </div>)}
+    <button className="btn sm ghost" onClick={() => salvarConfig2({ pesos: { ...PESOS_REL } })}>Voltar aos pesos iniciais (40, 30, 20, 10)</button>
   </Secao>
 }
 
