@@ -1,4 +1,3 @@
-import { useSyncExternalStore } from 'react'
 import type { Referencia } from '../db/schema'
 import { normaliza, textoBusca } from './filtros'
 
@@ -23,7 +22,7 @@ export const FILTRO_VAZIO: FiltroRefs = { q: '', grupos: [], op: 'E', tipos: [],
 
 /**
  * Cria um conjunto de filtros independente, guardado na sessão com a chave dada.
- * O Acervo original usa 'refs.filtro'; Referências 2 tem o seu próprio, para as duas versões não se misturarem.
+ * O Acervo usa 'ref2.acervo.filtro' (src/pages/ref2/filtroAcervo2.ts).
  */
 export function criarFiltroRefs(chave: string, chaveOp: string) {
   let estado: FiltroRefs = (() => {
@@ -41,10 +40,6 @@ export function criarFiltroRefs(chave: string, chaveOp: string) {
   const ler = () => estado
   return { mudar, assinar, ler }
 }
-
-const original = criarFiltroRefs('refs.filtro', 'refs.op')
-export const mudarFiltro = original.mudar
-export function useFiltroRefs() { return useSyncExternalStore(original.assinar, original.ler) }
 
 /** Quantos filtros (além da busca) estão ativos. */
 export function filtrosAtivos(f: FiltroRefs) {

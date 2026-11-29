@@ -18,7 +18,7 @@ function RefImg({ refId }: { refId?: string }) {
   return temImagem(r) ? <ImgRef r={r} /> : <div className="txt" style={{ background: 'var(--surface-2)' }}>{r.titulo}</div>
 }
 
-export default function PainelEditor({ voltar = '/paineis', refs: baseRefs = '/referencias' }: { voltar?: string; refs?: string }) {
+export default function PainelEditor({ voltar = '/referencias/paineis', refs: baseRefs = '/referencias' }: { voltar?: string; refs?: string }) {
   const { id } = useParams()
   const nav = useNavigate()
   const original = useLiveQuery(() => db.paineis.get(id!), [id])

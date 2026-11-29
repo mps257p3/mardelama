@@ -162,7 +162,7 @@ export function imagemDaRef(r: { imagens: string[]; imagemExterna?: string }) {
 export async function imagensDoGosto(limite = 160): Promise<Imagem[]> {
   const [refs, obras, perfil] = await Promise.all([
     db.referencias.toArray(), db.obras.toArray(),
-    db.ajustes.get('descobrir.perfil').then((x) => x?.valor as { curtidasItens?: { imagem: string }[] } | undefined).catch(() => undefined),
+    db.ajustes.get('ref2.perfil').then((x) => x?.valor as { curtidasItens?: { imagem: string }[] } | undefined).catch(() => undefined),
   ])
   const r = refs.filter((x) => !x.excluido).sort((a, b) => b.atualizadoEm - a.atualizadoEm).map(imagemDaRef)
   const o = obras.filter((x) => !x.excluido && x.favorito).concat(obras.filter((x) => !x.excluido && !x.favorito)).map(imagemDaObra)

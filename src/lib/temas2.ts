@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Grupo, type Referencia } from '../db/schema'
 import { normaliza, textoBusca } from './filtros'
 import { traduz, UNIVERSOS, type Pedido } from './curadoria'
-import { CATEGORIAS, lerConfig2, pesosDasCategorias, lerStats, ehPin, type Categoria } from './ref2'
+import { CATEGORIAS, lerConfig2, pesosDasCategorias, lerStats, ehPin, type Categoria, type Nivel } from './ref2'
 import type { ItemDescoberta } from './fontes'
 
 /**
@@ -25,14 +25,24 @@ export interface Tema {
   oculto?: boolean
   /** palavras extras que você deu ao tema (em português ou inglês) */
   termos?: string[]
+  /** quanto as imagens do tema pesam na leitura do seu estilo (cores, formas, texturas...) */
+  estetica?: Nivel
+  /** quanto o assunto do tema aparece nas recomendações */
+  interesse?: Nivel
+  /** fica no topo da grade */
+  fixado?: boolean
+  /** tema principal deste (subtema) */
+  pai?: string
+  /** criado a partir de uma pasta ainda não analisada pelo conteúdo: valores provisórios */
+  provisorio?: boolean
   criadoEm: number
 }
-export interface EstadoTemas { atualizadoEm?: number; lista: Tema[]; /** coleções do Pinterest já consideradas (para não voltarem sozinhas depois de tiradas) */ vistas: string[] }
+export interface EstadoTemas { atualizadoEm?: number; lista: Tema[]; /** sugestões recusadas ("grupo:assunto") */ ignoradas?: string[]; /** coleções do Pinterest já consideradas (para não voltarem sozinhas depois de tiradas) */ vistas: string[] }
 const VAZIO: EstadoTemas = { lista: [], vistas: [] }
 
 export async function lerTemas(): Promise<EstadoTemas> { return { ...VAZIO, ...((await db.ajustes.get(TEMAS2))?.valor as EstadoTemas | undefined) } }
 /** Guarda com a data (é o que a sincronização usa para saber qual versão vale). */
-export async function salvarTemas(e: EstadoTemas) { await db.ajustes.put({ chave: TEMAS2, valor: { lista: e.lista, vistas: e.vistas, atualizadoEm: Date.now() } }) }
+export async function salvarTemas(e: EstadoTemas) { await db.ajustes.put({ chave: TEMAS2, valor: { lista: e.lista, vistas: e.vistas, ignoradas: e.ignoradas ?? [], atualizadoEm: Date.now() } }) }
 export function useTemas(): EstadoTemas | undefined {
   return useLiveQuery(async () => ({ ...VAZIO, ...((await db.ajustes.get(TEMAS2))?.valor as EstadoTemas | undefined) }), [])
 }
@@ -52,12 +62,50 @@ export const ASSUNTOS: Assunto[] = [
   { id: 'ilustracao', nome: 'Ilustração', padrao: /ilustr|illustr|desenh|drawing|sketch|gravur|print/, ancoras: ['illustration', 'ilustração', 'ilustracao', 'drawing', 'desenho', 'sketch', 'print', 'gravura', 'woodcut', 'etching'], consultas: ['illustration', 'ink drawing', 'woodcut print', 'contemporary illustration'], universo: 'ilustracao' },
   { id: 'superficies', nome: 'Superfícies', padrao: /superf|textur|esmalt|glaze|surface|padr[aã]o|pattern|acabament/, ancoras: ['glaze', 'esmalte', 'texture', 'textura', 'surface', 'superfície', 'superficie', 'pattern', 'padrão', 'padrao', 'crackle', 'slip'], consultas: ['ceramic glaze surface', 'ceramic texture', 'textured stoneware', 'glaze detail'], universo: 'ceramica' },
   { id: 'atelie', nome: 'Ateliê', padrao: /atel|studio|estudio|estúdio|oficina|workshop|workspace/, ancoras: ['studio', 'ateliê', 'atelie', 'atelier', 'workshop', 'oficina', 'workspace', 'kiln', 'forno'], consultas: ['ceramic studio', 'potter studio', 'artist studio interior', 'ceramics workshop'], universo: 'ceramica' },
-  { id: 'animais', nome: 'Animais', padrao: /anima|bicho|passar|pássar|bird|peix|fish|fauna|creature|criatur/, ancoras: ['animal', 'bird', 'pássaro', 'fish', 'peixe', 'creature', 'criatura', 'bicho', 'fauna'], consultas: ['ceramic animal sculpture', 'ceramic bird', 'animal figure'], universo: 'escultura' },
+  { id: 'animais', nome: 'Animais', padrao: /anima|bicho|passar|pássar|bird|peix|fish|fauna|creature|criatur/, ancoras: ['animal', 'bird', 'pássaro', 'fish', 'peixe', 'creature', 'criatura', 'bicho', 'fauna', 'owl', 'coruja', 'cats', 'kitten', 'gato', 'dogs', 'puppy', 'cachorro', 'horse', 'cavalo', 'rabbit', 'coelho', 'fox', 'raposa', 'bear', 'urso', 'deer', 'cervo', 'frog', 'sapo', 'turtle', 'tartaruga', 'elephant', 'elefante', 'lion', 'leão', 'monkey', 'macaco', 'whale', 'baleia', 'octopus', 'polvo'], consultas: ['ceramic animal sculpture', 'ceramic bird', 'animal figure'], universo: 'escultura' },
   { id: 'azulejos', nome: 'Azulejos', padrao: /azulej|tile|ladrilh/, ancoras: ['tile', 'azulejo', 'ladrilho', 'tiles'], consultas: ['ceramic tile', 'hand painted tile', 'tile panel'], universo: 'ceramica' },
   { id: 'mesa', nome: 'Mesa e utilitários', padrao: /prato|mesa|tableware|xícar|xicar|caneca|mug|cup|tigela|bowl|utilit/, ancoras: ['tableware', 'plate', 'prato', 'bowl', 'tigela', 'cup', 'xícara', 'mug', 'caneca', 'teapot'], consultas: ['handmade ceramic tableware', 'ceramic bowl', 'stoneware cup'], universo: 'ceramica' },
+  { id: 'bustos', nome: 'Bustos', padrao: /busto|bust\b|cabe[cç]a|head|retrato|portrait/, ancoras: ['bust', 'busto', 'head', 'cabeça', 'cabeca', 'portrait head', 'face', 'rosto'], consultas: ['ceramic bust', 'sculpted head ceramic', 'portrait bust sculpture'], universo: 'escultura' },
+  { id: 'insetos', nome: 'Insetos', padrao: /inset|insect|bug|besour|beetle|borbolet|butterfl|moth|mariposa|abelha|bee\b/, ancoras: ['insect', 'inseto', 'beetle', 'besouro', 'butterfly', 'borboleta', 'moth', 'mariposa', 'bee', 'abelha', 'bug', 'cicada', 'dragonfly'], consultas: ['insect sculpture', 'ceramic insect', 'beetle illustration', 'entomology art'], universo: 'escultura' },
+  { id: 'natureza', nome: 'Natureza', padrao: /natur|flora|planta|plant|folha|leaf|flor\b|flores|flower|botan|fung|cogumel|mushroom/, ancoras: ['nature', 'natureza', 'flora', 'plant', 'planta', 'leaf', 'folha', 'flower', 'flor', 'botanical', 'mushroom', 'cogumelo', 'seed', 'shell', 'concha'], consultas: ['botanical ceramic sculpture', 'organic form ceramic', 'nature inspired ceramics', 'botanical illustration'], universo: 'escultura' },
+  { id: 'infantil', nome: 'Infantil', padrao: /infant|crian[cç]|kid|child|beb[eê]|baby|brinqued|nursery/, ancoras: ['child', 'children', 'criança', 'crianca', 'kid', 'kids', 'infantil', 'baby', 'bebê', 'bebe', 'nursery', 'brinquedo', 'handprint', 'footprint'], consultas: ['ceramic for children', 'clay handprint', 'children toy design', 'nursery ceramic objects'], universo: 'objetos' },
+  { id: 'identidade', nome: 'Identidade visual', padrao: /logo|marca\b|brand|identidade|tipograf|typograph|embalag|packag|lettering/, ancoras: ['logo', 'logotype', 'brand', 'branding', 'marca', 'identity', 'identidade', 'typography', 'tipografia', 'packaging', 'embalagem', 'lettering'], consultas: ['ceramic studio branding', 'brand identity design', 'typography lettering', 'packaging design craft'], universo: 'design' },
   { id: 'personagens', nome: 'Personagens', padrao: /personag|character|monstr|boneco|doll|toy/, ancoras: ['character', 'personagem', 'monster', 'monstro', 'doll', 'boneco', 'toy', 'creature'], consultas: ['ceramic character sculpture', 'art toy ceramic', 'whimsical ceramic figure'], universo: 'escultura' },
 ]
 export const assuntoDe = (nome: string) => { const n = normaliza(nome); return ASSUNTOS.find((a) => a.padrao.test(n)) }
+
+/** Valores iniciais sugeridos (ajustáveis): [influência estética, interesse temático]. Assunto desconhecido = médio/médio, nunca baixo. */
+export const VALORES_INICIAIS: Record<string, [Nivel, Nivel]> = {
+  esculturas: [3, 3], animais: [3, 3], luminarias: [3, 3], mascaras: [3, 3], objetos: [3, 3], superficies: [3, 3], vasos: [3, 3], bustos: [3, 3], personagens: [3, 3],
+  ilustracao: [2, 2], insetos: [2, 2], natureza: [2, 2], infantil: [2, 2], azulejos: [2, 2], mesa: [2, 2], atelie: [1, 2], identidade: [1, 1],
+}
+/** Pastas com nome próprio que você já classificou (o nome não diz o assunto): valem antes do assunto lido no conteúdo. */
+export const VALORES_POR_NOME: Record<string, [Nivel, Nivel]> = { catarina: [2, 2] }
+const iniciais = (t: Tema) => VALORES_POR_NOME[normaliza(t.nome).trim()] ?? VALORES_INICIAIS[t.assunto ?? '']
+export const esteticaDo = (t: Tema): Nivel => t.estetica ?? iniciais(t)?.[0] ?? 2
+export const interesseDo = (t: Tema): Nivel => t.interesse ?? iniciais(t)?.[1] ?? 2
+/** Ordem de exibição: fixados primeiro, depois a ordem manual. */
+export const ordenarTemas = (l: Tema[]) => [...l.filter((t) => t.fixado), ...l.filter((t) => !t.fixado)]
+export const subtemasDe = (t: Tema, l: Tema[]) => l.filter((x) => x.pai === t.id)
+/** Coleções do tema e dos seus subtemas. */
+export const colecoesDoTema = (t: Tema, l: Tema[]) => [...new Set([...t.colecoes, ...subtemasDe(t, l).flatMap((x) => x.colecoes)])]
+
+/* ---------------- leitura do conteúdo de uma coleção (não só o nome) ---------------- */
+export interface Analise { assunto: string; nome: string; n: number; frac: number; peloNome: boolean }
+/**
+ * Do que a coleção trata, pelo que há nela: títulos, tags, descrições, tipo e autor de cada referência.
+ * O nome só dá um empurrão; uma pasta chamada "Catarina" é lida pelo conteúdo, não descartada pelo nome.
+ */
+export function analisarConteudo(nomeColecao: string, rs: Referencia[]): Analise[] {
+  const textos = rs.filter((r) => !r.excluido).map((r) => textoBusca(r.titulo !== 'Pin' ? r.titulo : '', r.tags, r.descricao, r.comentarios, r.tipo))
+  const comTexto = textos.filter((t) => t.trim().length > 3).length || 1
+  const nome = assuntoDe(nomeColecao)?.id
+  return ASSUNTOS.map((a) => {
+    const anc = a.ancoras.map(normaliza)
+    const n = textos.filter((t) => citaAlguma(t, anc)).length
+    return { assunto: a.id, nome: a.nome, n, frac: n / comTexto + (a.id === nome ? .15 : 0), peloNome: a.id === nome }
+  }).filter((x) => x.n > 0 || x.peloNome).sort((a, b) => b.frac - a.frac)
+}
 
 /* ---------------- coleções do Pinterest ---------------- */
 /** Uma coleção é do Pinterest quando é pasta acompanhada (RSS), painel importado pela conta ou é feita sobretudo de pins. */
@@ -85,19 +133,21 @@ export async function sincronizarTemas() {
   for (const g of novas) {
     vistas.add(g.id)
     if (lista.some((t) => t.colecoes.includes(g.id))) continue
-    const a = assuntoDe(g.nome)
-    const t = a ? lista.find((x) => x.assunto === a.id) : undefined
+    // o conteúdo decide; o nome sozinho só vale se o conteúdo não contradiz (sem texto nas referências, o nome é o que há)
+    const an = analisarConteudo(g.nome, refs.filter((r) => r.grupos.includes(g.id)))[0]
+    const a = an && (an.frac >= .3 || an.peloNome) ? ASSUNTOS.find((x) => x.id === an.assunto) : undefined
+    const t = a ? lista.find((x) => x.assunto === a.id && !x.pai) : undefined
     if (t) t.colecoes = [...t.colecoes, g.id]
-    else lista.push({ id: idNovo(), nome: a?.nome ?? g.nome, colecoes: [g.id], assunto: a?.id, criadoEm: Date.now() })
+    else lista.push({ id: idNovo(), nome: a && an!.peloNome ? a.nome : g.nome, colecoes: [g.id], assunto: a?.id, provisorio: !a, criadoEm: Date.now() })
   }
-  await salvarTemas({ lista, vistas: [...vistas] })
+  await salvarTemas({ ...e, lista, vistas: [...vistas] })
   return novas.length
 }
 
 /* ---------------- edição (nunca toca nas coleções) ---------------- */
-export const criarTema = (nome: string, colecoes: string[]) => mudarTemas((e) => {
+export const criarTema = (nome: string, colecoes: string[], extra: Partial<Tema> = {}) => mudarTemas((e) => {
   const a = assuntoDe(nome)
-  e.lista.push({ id: idNovo(), nome: nome.trim(), colecoes, assunto: a?.id, criadoEm: Date.now() })
+  e.lista.push({ id: idNovo(), nome: nome.trim(), colecoes, assunto: a?.id, criadoEm: Date.now(), ...extra })
 })
 export const editarTema = (id: string, mud: Partial<Tema>) => mudarTemas((e) => {
   e.lista = e.lista.map((t) => (t.id === id ? { ...t, ...mud, ...(mud.nome && !t.assunto ? { assunto: assuntoDe(mud.nome)?.id } : {}) } : t))
@@ -113,9 +163,17 @@ export const combinarTemas = (em: string, de: string) => mudarTemas((e) => {
   if (!a || !b || a === b) return
   a.colecoes = [...new Set([...a.colecoes, ...b.colecoes])]
   a.termos = [...new Set([...(a.termos ?? []), ...(b.termos ?? [])])]
-  e.lista = e.lista.filter((t) => t.id !== de)
+  e.lista = e.lista.filter((t) => t.id !== de).map((t) => (t.pai === de ? { ...t, pai: em } : t))
 })
-export const apagarTema = (id: string) => mudarTemas((e) => { e.lista = e.lista.filter((t) => t.id !== id) })
+export const apagarTema = (id: string) => mudarTemas((e) => { e.lista = e.lista.filter((t) => t.id !== id).map((t) => (t.pai === id ? { ...t, pai: undefined } : t)) })
+/** Aceita uma sugestão de classificação: a coleção passa a alimentar também o tema do assunto (criado se não existir). */
+export const aceitarSugestao = (grupo: string, assunto: string) => mudarTemas((e) => {
+  const a = ASSUNTOS.find((x) => x.id === assunto); if (!a) return
+  const t = e.lista.find((x) => x.assunto === assunto)
+  if (t) { if (!t.colecoes.includes(grupo)) t.colecoes = [...t.colecoes, grupo] }
+  else e.lista.push({ id: idNovo(), nome: a.nome, colecoes: [grupo], assunto, criadoEm: Date.now() })
+})
+export const ignorarSugestao = (grupo: string, assunto: string) => mudarTemas((e) => { e.ignoradas = [...(e.ignoradas ?? []), grupo + ':' + assunto] })
 
 /* ---------------- o que é do tema ---------------- */
 /** Palavras que dizem do que o tema trata (assunto, nome, palavras extras), já normalizadas. */

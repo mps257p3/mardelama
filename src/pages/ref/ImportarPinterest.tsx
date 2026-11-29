@@ -9,7 +9,7 @@ import { PastasRss } from './PastasRss'
 
 const FORA = ['logo', 'catarina']
 
-export default function ImportarPinterest() {
+export default function ImportarPinterest({ voltar = '/referencias/acervo', destino = '/referencias/acervo', rotulo = 'Referências', soExportacao = false }: { voltar?: string; destino?: string; rotulo?: string; soExportacao?: boolean }) {
   const toast = useToast()
   const nav = useNavigate()
   const pasta = useRef<HTMLInputElement>(null)
@@ -32,19 +32,19 @@ export default function ImportarPinterest() {
     try {
       const r = await importarPinterest(ex, { pastas: [...marc], buscas })
       toast(r.pins || r.grupos || r.atualizados ? `${r.pins} pins novos no Acervo${r.grupos ? `, ${r.grupos} grupos novos` : ''}${r.atualizados ? `, ${r.atualizados} com grupos atualizados` : ''}` : 'Nada novo: esses pins já estavam no Acervo')
-      nav('/referencias/acervo')
+      nav(destino)
     } catch (err) { toast('Não deu para importar: ' + (err as Error).message) }
     finally { setOcupado(false) }
   }
 
   return (
     <div className="page" style={{ maxWidth: 720 }}>
-      <Voltar to="/referencias/acervo">Referências</Voltar>
+      <Voltar to={voltar}>{rotulo}</Voltar>
       <p className="eyebrow">Repertório</p>
-      <h1 style={{ marginTop: 6 }}>Pinterest</h1>
-      <PastasRss />
+      <h1 style={{ marginTop: 6 }}>{soExportacao ? 'Importar a exportação do Pinterest' : 'Pinterest'}</h1>
+      {!soExportacao && <><PastasRss />
       <ContaPinterest />
-      <h3 style={{ marginTop: 30 }}>Importar a exportação</h3>
+      <h3 style={{ marginTop: 30 }}>Importar a exportação</h3></>}
       <p className="faint" style={{ fontSize: 13.5, marginTop: 6 }}>Alternativa sem conexão: use a exportação oficial (Configurações › Privacidade e dados › Solicitar seus dados). Cada pin entra no Acervo com a imagem do Pinterest, a pasta como grupo e o link original quando existe. Importar de novo não duplica.</p>
       <input ref={pasta} type="file" hidden multiple {...{ webkitdirectory: '' }} onChange={(e) => ler(e.target.files)} />
       {!ex && <button className="btn primary" style={{ marginTop: 18 }} onClick={() => pasta.current?.click()}><FolderInput size={15} />Escolher a pasta exportada</button>}

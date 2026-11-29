@@ -36,7 +36,7 @@ function capaDe(g: Grupo, rs: Referencia[], cfg: Config2) {
   return [...escolhidas, ...rs.filter((r) => temImagem(r) && !escolhidas.includes(r))].slice(0, 3)
 }
 
-/** Coleções (os grupos da versão atual, com outro nome): busca, ordem, capa escolhida e influência na curadoria. */
+/** Coleções (antes chamadas de grupos): busca, ordem, capa escolhida e influência na curadoria. */
 export default function Colecoes2() {
   const { grupos, info } = useDadosColecoes()
   const cfg = useConfig2()
@@ -103,7 +103,7 @@ function NovaColecao({ onClose }: { onClose: (id?: string) => void }) {
   </Sheet>
 }
 
-/** Influência de uma coleção na curadoria de Referências 2 (não muda o conteúdo da coleção). */
+/** Influência de uma coleção na curadoria (não muda o conteúdo da coleção). */
 export function SeletorInfluencia({ id }: { id: string }) {
   const cfg = useConfig2()
   const nv = nivelDaColecao(cfg, id)
@@ -127,7 +127,7 @@ function OpcoesColecao({ g, rs, onClose }: { g: Grupo; rs: Referencia[]; onClose
     </form>
     <div className="filtro-sec"><div className="filtro-tit"><span>Influência na curadoria</span></div>
       <SeletorInfluencia id={g.id} />
-      <p className="faint" style={{ fontSize: 12, marginTop: 6 }}>Quanto esta coleção pesa no seu perfil estético em Referências 2. Não muda nada na coleção nem na versão atual.</p></div>
+      <p className="faint" style={{ fontSize: 12, marginTop: 6 }}>Quanto esta coleção pesa no seu perfil estético. Não muda nada na coleção.</p></div>
     <div className="filtro-sec"><div className="filtro-tit"><span>Capa</span><button className="btn sm ghost" onClick={() => setCapa(!capa)}>{capa ? 'Fechar' : 'Escolher imagens'}</button></div>
       {capa && <>
         <p className="faint" style={{ fontSize: 12.5, margin: '0 0 8px' }}>Toque em até três imagens, na ordem da capa.</p>

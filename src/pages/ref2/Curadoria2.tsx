@@ -4,7 +4,8 @@ import { ArrowDown, ArrowUp, Cpu, Cloud, Plus, RefreshCw, Sparkles, X } from 'lu
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../db/schema'
 import { useAjuste, definirAjuste } from '../../db/settings'
-import { FONTE, anoDe, type FonteId } from '../../lib/fontes'
+import { CHAVE_REVISTAS_OFF, FONTE, FONTES_PENDENTES, anoDe, retomarSite, sitePausado, type FonteId } from '../../lib/fontes'
+import { SECOES as SECOES_REV, SEM_CAMINHO, SITES } from '../../lib/revistasSites.js'
 import { PERFIL_VAZIO, PESOS_PADRAO, UNIVERSOS, type Interacao } from '../../lib/curadoria'
 import { CHAVE_AUTO } from '../../lib/gastoIA'
 import { CHAVE_INSPIRA, artistasNaMesmaLinha, atualizarGostoIA, inspirarDoAcervo, lerRepertorio, type InspiracaoAcervo, type RepertorioSalvo } from '../../lib/iaRepertorio'
@@ -17,13 +18,15 @@ import { estadoVisao } from '../../lib/visao'
 import { useToast } from '../../ui/toast'
 import { Voltar } from '../../ui/Voltar'
 import { useGrupos } from '../../db/hooks'
-import { SeletorInfluencia } from './Colecoes2'
+import { esteticaDo, interesseDo, editarTema, ordenarTemas, useTemas } from '../../lib/temas2'
+import { PESOS_PADRAO as PESOS_REL, type PesosRelevancia as Pesos } from '../../lib/ref2'
+import { NIVEIS_EST, NIVEIS_INT, SeletorNivel } from './Temas2'
 import { BASE2 } from './Topo2'
 
-const SECOES: [string, string][] = [['direcao', 'Direção da pesquisa'], ['repertorio', 'Meu repertório'], ['fontes', 'Fontes de descoberta'], ['diversidade', 'Diversidade do feed'], ['ia', 'Inteligência artificial'], ['historico', 'Histórico de aprendizado']]
+const SECOES: [string, string][] = [['direcao', 'Direção da pesquisa'], ['temas', 'Temas e coleções'], ['pesos', 'Pesos da relevância'], ['repertorio', 'Meu repertório'], ['fontes', 'Fontes de descoberta'], ['diversidade', 'Diversidade do feed'], ['ia', 'Inteligência artificial'], ['historico', 'Histórico de aprendizado']]
 const dataHora = (t?: number) => (t ? new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—')
 
-/** Curadoria de Referências 2: tudo o que guia o feed, num lugar só. Nada aqui muda a versão atual. */
+/** Curadoria: tudo o que guia o feed, num lugar só. */
 export default function Curadoria2() {
   useEffect(() => { const h = window.location.hash.slice(1); if (h) setTimeout(() => document.getElementById(h)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 200) }, [])
   return (
@@ -33,6 +36,8 @@ export default function Curadoria2() {
       <p className="faint" style={{ margin: '-6px 0 14px', fontSize: 14 }}>Três coisas separadas guiam o feed: <b>de onde</b> vêm as imagens (fontes), <b>o que define o seu gosto</b> (repertório) e <b>o que você quer explorar agora</b> (direção). Tudo aqui vale só para Referências 2.</p>
       <nav className="chips wrap ref2-indice">{SECOES.map(([id, l]) => <a key={id} className="chip" href={'#' + id} onClick={(e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>{l}</a>)}</nav>
       <Direcao />
+      <TemasEColecoes />
+      <PesosRelevancia />
       <Repertorio />
       <Fontes />
       <Diversidade />
@@ -86,13 +91,11 @@ const ROT_INF: [keyof Influencias, string, string][] = [
 ]
 function Repertorio() {
   const cfg = useConfig2()
-  const grupos = useGrupos()
   const toast = useToast()
   const [rep, setRep] = useState<RepertorioSalvo>()
   const [termos, setTermos] = useState<[string, number][]>()
   const [leit, setLeit] = useState<LeituraEstetica>()
   const [lendo, setLendo] = useState(false)
-  const [verCol, setVerCol] = useState(false)
   const nPins = useLiveQuery(() => db.referencias.filter((r) => ehPin(r) && !r.excluido).count(), [], 0)
   useEffect(() => { lerRepertorio().then(setRep); lerLeituraPinterest().then(setLeit) }, [])
   useEffect(() => { termosDoRepertorio(cfg, 14).then(setTermos) }, [cfg.atualizadoEm]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -102,7 +105,7 @@ function Repertorio() {
     catch (e) { toast((e as Error).message) } finally { setLendo(false) }
   }
   const C = leit?.caracteristicas
-  return <Secao id="repertorio" titulo="Meu repertório" desc="O que define as suas preferências. A influência de cada parte vale só para esta versão.">
+  return <Secao id="repertorio" titulo="Meu repertório" desc="O que define as suas preferências. Quanto cada parte influencia o feed.">
     {rep && <div className="ref2-leitura"><p className="eyebrow">Leitura estética</p><p>{rep.r.sintese}</p><Link className="faint" style={{ fontSize: 12.5 }} to="/referencias/repertorio">Ver a leitura completa</Link></div>}
     <div className="filtro-sec"><div className="filtro-tit"><span>Seu Pinterest, lido pela IA</span><span className="ref2-onde ext"><Cloud size={12} />Serviço externo</span></div>
       {C ? <>
@@ -121,11 +124,53 @@ function Repertorio() {
         <div className="seg">{NIVEIS.map(([n, nl]) => <button key={n} className={cfg.influencia[k] === n ? 'on' : ''} onClick={() => salvarConfig2({ influencia: { ...cfg.influencia, [k]: n as Nivel } })}>{nl}</button>)}</div>
       </div>)}
     </div>
-    <div className="filtro-sec"><div className="filtro-tit"><span>Influência de cada coleção</span><button className="btn sm ghost" onClick={() => setVerCol(!verCol)}>{verCol ? 'Fechar' : `Ver ${grupos.length}`}</button></div>
-      <p className="faint" style={{ fontSize: 12.5, margin: 0 }}>Ex.: esculturas de animais em alta, organização do ateliê em baixa. A coleção e as imagens não mudam.</p>
-      {verCol && <div className="ref2-gerenciar" style={{ marginTop: 10 }}>{[...grupos].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).map((g) => <div key={g.id} className="ref2-ger-linha"><div className="ref2-ger-topo"><span className="t">{g.nome}{g.rss ? <span className="s">Pinterest</span> : null}</span></div><SeletorInfluencia id={g.id} /></div>)}</div>}
-    </div>
+    <p className="faint" style={{ fontSize: 12.5 }}>A influência de cada tema e de cada coleção fica em <a href="#temas" onClick={(e) => { e.preventDefault(); document.getElementById('temas')?.scrollIntoView({ behavior: 'smooth' }) }}>Temas e coleções</a>.</p>
     {termos && termos.length > 0 && <p className="faint" style={{ fontSize: 12.5 }}>Pistas do repertório agora: {termos.map(([t]) => t).join(', ')}.</p>}
+  </Secao>
+}
+
+/* ---------- Temas e coleções: dois parâmetros independentes ---------- */
+function TemasEColecoes() {
+  const cfg = useConfig2()
+  const e = useTemas()
+  const grupos = useGrupos()
+  const [verCol, setVerCol] = useState(false)
+  const lista = e ? ordenarTemas(e.lista) : []
+  return <Secao id="temas" titulo="Temas e coleções" desc="Influência estética: quanto as imagens ensinam o olhar do app. Interesse temático: quanto o assunto aparece no Para você. São independentes e valem só aqui; as pastas do Pinterest não mudam.">
+    {!lista.length && <p className="faint" style={{ fontSize: 13 }}>Nenhum tema ainda. Eles nascem das suas pastas do Pinterest no modo Temas.</p>}
+    <div className="ref2-gerenciar">{lista.map((t) => <div key={t.id} className={'ref2-ger-linha' + (t.pai ? ' sub' : '')}>
+      <div className="ref2-ger-topo"><span className="t">{t.nome}<span className="s">{t.colecoes.length} {t.colecoes.length === 1 ? 'coleção' : 'coleções'}{t.provisorio ? ' · valores provisórios' : ''}</span></span></div>
+      <div className="ref2-par"><span className="faint">Estética</span><SeletorNivel valor={esteticaDo(t)} niveis={NIVEIS_EST} onMudar={(n) => editarTema(t.id, { estetica: n, provisorio: false })} /></div>
+      <div className="ref2-par"><span className="faint">Interesse</span><SeletorNivel valor={interesseDo(t)} niveis={NIVEIS_INT} onMudar={(n) => editarTema(t.id, { interesse: n, provisorio: false })} /></div>
+    </div>)}</div>
+    <div className="filtro-sec" style={{ marginTop: 14 }}><div className="filtro-tit"><span>Cada coleção</span><button className="btn sm ghost" onClick={() => setVerCol(!verCol)}>{verCol ? 'Fechar' : `Ver ${grupos.length}`}</button></div>
+      <p className="faint" style={{ fontSize: 12.5, margin: 0 }}>Ajuste fino dentro do tema. Ex.: uma pasta de logos pode ter estética baixa sem tirar o tema inteiro.</p>
+      {verCol && <div className="ref2-gerenciar" style={{ marginTop: 10 }}>{[...grupos].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).map((g) => <div key={g.id} className="ref2-ger-linha">
+        <div className="ref2-ger-topo"><span className="t">{g.nome}{g.rss ? <span className="s">Pinterest</span> : null}</span></div>
+        <div className="ref2-par"><span className="faint">Estética</span><SeletorNivel valor={cfg.colecoes[g.id] ?? 2} niveis={NIVEIS_EST} onMudar={(n) => salvarConfig2({ colecoes: { ...cfg.colecoes, [g.id]: n } })} /></div>
+        <div className="ref2-par"><span className="faint">Interesse</span><SeletorNivel valor={cfg.interesse[g.id] ?? 2} niveis={NIVEIS_INT} onMudar={(n) => salvarConfig2({ interesse: { ...cfg.interesse, [g.id]: n } })} /></div>
+      </div>)}</div>}
+    </div>
+  </Secao>
+}
+
+/* ---------- Pesos da relevância ---------- */
+const ROT_PESOS: [keyof Pesos, string, string][] = [
+  ['semantico', 'Contexto artístico', 'O resultado é obra e fala do que foi pedido.'],
+  ['visual', 'Afinidade visual', 'Parecido com as imagens do tema ou do repertório.'],
+  ['tema', 'Interesse temático', 'O interesse que você deu ao tema.'],
+  ['fonte', 'Qualidade da fonte', 'Museus, revistas e artistas acima de fontes abertas.'],
+]
+function PesosRelevancia() {
+  const cfg = useConfig2()
+  const p = cfg.pesos
+  const tot = p.semantico + p.visual + p.tema + p.fonte || 1
+  return <Secao id="pesos" titulo="Pesos da relevância" desc="Como cada parte pesa na nota de um resultado. Antes da nota, o resultado precisa ter relação mínima de sentido com a pesquisa.">
+    {ROT_PESOS.map(([k, l, d]) => <div key={k} className="ref2-inf">
+      <div><b>{l} · {Math.round(p[k] / tot * 100)}%</b><span className="faint">{d}</span></div>
+      <input type="range" min={0} max={60} step={5} value={p[k]} aria-label={l} onChange={(ev) => salvarConfig2({ pesos: { ...p, [k]: Number(ev.target.value) } })} />
+    </div>)}
+    <button className="btn sm ghost" onClick={() => salvarConfig2({ pesos: { ...PESOS_REL } })}>Voltar aos pesos iniciais (40, 30, 20, 10)</button>
   </Secao>
 }
 
@@ -179,9 +224,11 @@ function Fontes() {
             <input type="checkbox" checked={!fo} onChange={() => togFonte(f)} style={{ width: 'auto' }} />
             <span><b>{FONTE[f].nome}</b><small className="faint">{sf ? `última resposta ${dataHora(sf.ultimoOk)} · ${sf.resultados} resultados · ${sf.falhas} falhas${sf.erro && (sf.ultimaFalha ?? 0) > (sf.ultimoOk ?? 0) ? ' · ' + sf.erro : ''}` : 'sem uso ainda'}</small></span>
           </label> })}</div>}
+          {c === 'revistas' && !off && !cfg.fontesOff.includes('rev') && <RevistasUmaAUma />}
         </div>
       })}
     </div>
+    <SemCaminho />
     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
       <button className="btn sm ghost" onClick={() => salvarConfig2({ prioridade: HIERARQUIA_PADRAO, desligadas: [], fontesOff: [] })}>Voltar à ordem inicial</button>
       <button className="btn sm" disabled={testando} onClick={testar}><RefreshCw size={14} className={testando ? 'gira' : ''} />{testando ? 'Testando…' : 'Testar as fontes agora'}</button>
@@ -193,6 +240,41 @@ function Fontes() {
     </div>}
     <DiagnosticoPinterest />
   </Secao>
+}
+
+/** Cada revista de arte pode ser ligada ou desligada sozinha (vale para o feed inteiro). */
+function RevistasUmaAUma() {
+  const off = new Set(useAjuste<string[]>(CHAVE_REVISTAS_OFF, []))
+  const ids = Object.keys(SITES)
+  const salvar = (s: Set<string>) => definirAjuste(CHAVE_REVISTAS_OFF, [...s])
+  const trocar = (id: string) => { const s = new Set(off); if (s.has(id)) { s.delete(id); retomarSite(id) } else s.add(id); salvar(s) }
+  const todas = (xs: string[], ligar: boolean) => { const s = new Set(off); xs.forEach((i) => { if (ligar) { s.delete(i); retomarSite(i) } else s.add(i) }); salvar(s) }
+  const ligadas = ids.filter((i) => !off.has(i)).length
+  return <details className="ref2-revistas">
+    <summary>Escolher as revistas <span className="faint">({ligadas} de {ids.length} ligadas)</span></summary>
+    {SECOES_REV.map((sec) => {
+      const xs = ids.filter((i) => SITES[i].secao === sec.id); if (!xs.length) return null
+      return <div key={sec.id} className="ref2-rev-sec">
+        <div className="ref2-rev-tit"><b>{sec.nome}</b>
+          <button className="btn sm ghost" onClick={() => todas(xs, true)}>Ligar todas</button>
+          <button className="btn sm ghost" onClick={() => todas(xs, false)}>Desligar todas</button></div>
+        <div className="ref2-fontes" style={{ marginLeft: 0 }}>{xs.map((id) => <label key={id}>
+          <input type="checkbox" checked={!off.has(id)} onChange={() => trocar(id)} style={{ width: 'auto' }} />
+          <span><b>{SITES[id].nome}</b><small className="faint">{off.has(id) ? 'Desligada' : sitePausado(id) ? 'Não respondeu: descansando por 24 h' : SITES[id].base.replace(/^https:\/\/(www\.)?/, '')}</small></span>
+        </label>)}</div>
+      </div>
+    })}
+  </details>
+}
+
+/** Sites pedidos que não têm API nem RSS: ficam listados para saber por que não aparecem. */
+function SemCaminho() {
+  const xs = [...FONTES_PENDENTES.map((f) => ({ nome: f.nome, motivo: f.estado })), ...SEM_CAMINHO]
+  if (!xs.length) return null
+  return <details className="ref2-revistas" style={{ marginTop: 12 }}>
+    <summary>Sem caminho aberto <span className="faint">({xs.length} sites sem API nem RSS)</span></summary>
+    <ul className="ref2-sem-caminho">{xs.map((f) => <li key={f.nome}><b>{f.nome}</b><span className="faint">{f.motivo}</span></li>)}</ul>
+  </details>
 }
 
 function DiagnosticoPinterest() {
@@ -248,15 +330,15 @@ function IA() {
       <p className="faint" style={{ fontSize: 12 }}>Modelo MobileCLIP, baixado uma vez (uns 12 MB). Esconde o que não tem nada a ver, ordena “Mais como esta” e a busca por imagem, e mede a afinidade de cada fonte. Estado agora: {ev.fase === 'pronto' ? 'pronto' : ev.fase === 'baixando' ? 'baixando' : ev.fase === 'erro' ? 'não carregou' : 'ainda não usado nesta sessão'}.</p></div>
     <div className="filtro-sec"><div className="filtro-tit"><span>IA em segundo plano</span><Onde /></div>
       <div className="seg"><button className={!auto ? 'on' : ''} onClick={() => definirAjuste(CHAVE_AUTO, false)}>Só pelos botões</button><button className={auto ? 'on' : ''} onClick={() => definirAjuste(CHAVE_AUTO, true)}>Automática</button></div>
-      <p className="faint" style={{ fontSize: 12, marginTop: 6 }}>Este controle é o mesmo da versão atual (vale para as duas): decide se as leituras rodam sozinhas.</p></div>
+      <p className="faint" style={{ fontSize: 12, marginTop: 6 }}>Decide se as leituras rodam sozinhas.</p></div>
     <div className="filtro-sec"><div className="filtro-tit"><span>Leitura do gosto</span><Onde /></div>
-      <p style={{ fontSize: 14, margin: '0 0 6px' }}>{p?.gostoIA?.resumo ?? 'Ainda sem leitura nesta versão.'}</p>
+      <p style={{ fontSize: 14, margin: '0 0 6px' }}>{p?.gostoIA?.resumo ?? 'Ainda sem leitura.'}</p>
       <button className="btn sm ghost" disabled={!!rodando} onClick={() => rodar('gosto', async () => { const g = await atualizarGostoIA(true, PERFIL2); if (g) setP(await lerPerfil2()); return g }, 'Leitura do gosto atualizada')}><Sparkles size={14} className={rodando === 'gosto' ? 'gira' : ''} />Atualizar leitura</button>
-      <p className="faint" style={{ fontSize: 12, marginTop: 6 }}>Lê as curtidas e salvas de Referências 2 e grava só no perfil desta versão.</p></div>
+      <p className="faint" style={{ fontSize: 12, marginTop: 6 }}>Lê as suas curtidas e salvas e grava no seu perfil de gosto.</p></div>
     <div className="filtro-sec"><div className="filtro-tit"><span>Suas pastas no feed</span><Onde /></div>
       <p style={{ fontSize: 14, margin: '0 0 6px' }}>{insp?.leitura ?? 'Ainda sem leitura.'}</p>
       <button className="btn sm ghost" disabled={!!rodando} onClick={() => rodar('pastas', async () => { const n = await inspirarDoAcervo(true); if (n) setInsp(n); return n }, 'Pastas relidas')}><Sparkles size={14} className={rodando === 'pastas' ? 'gira' : ''} />Reler minhas pastas</button>
-      <p className="faint" style={{ fontSize: 12, marginTop: 6 }}>Leitura do acervo compartilhada com a versão atual (a mesma IA não é paga duas vezes).</p></div>
+      <p className="faint" style={{ fontSize: 12, marginTop: 6 }}>Leitura do acervo guardada: a mesma IA não é paga duas vezes.</p></div>
     <div className="filtro-sec"><div className="filtro-tit"><span>Artistas na mesma linha</span><Onde /></div>
       <p className="faint" style={{ fontSize: 13 }}>{nAfins ? `${nAfins} artistas sugeridos, usados em Artistas › Novos artistas.` : 'A IA sugere artistas parecidos com os da Biblioteca. Sem isso, Novos artistas busca pelas técnicas dos seus estudos.'}</p>
       <button className="btn sm ghost" disabled={!!rodando} onClick={() => rodar('afins', async () => { const xs = await artistasNaMesmaLinha(true); setNAfins(xs.length); return xs.length }, 'Artistas atualizados')}><Sparkles size={14} className={rodando === 'afins' ? 'gira' : ''} />Procurar artistas</button></div>
@@ -276,7 +358,7 @@ function Historico() {
   const univ = Object.entries(p.universos).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])
   const temp = Object.entries(p.temporario).filter(([, v]) => v.ate > Date.now())
   const esc = p.escondidosVisual?.itens ?? []
-  return <Secao id="historico" titulo="Histórico de aprendizado" desc="O que esta versão aprendeu com você. Toque num termo para tirá-lo.">
+  return <Secao id="historico" titulo="Histórico de aprendizado" desc="O que o app aprendeu com você. Toque num termo para tirá-lo.">
     <p style={{ fontSize: 13.5 }}>{p.curtidos.length} curtidas · {(p.salvosItens ?? []).length} salvas aqui · {p.recusados.length} recusadas · {(p.ocultados ?? []).length} ocultadas.</p>
     <div className="filtro-sec"><div className="filtro-tit"><span>Preferências aprendidas</span></div>
       {top.length ? <div className="chips wrap">{top.map(([t]) => <button key={t} className="chip" onClick={() => { const termos = { ...p.termos }; delete termos[t]; mudar({ ...p, termos }) }}>{t}<X size={12} /></button>)}</div> : <p className="faint" style={{ fontSize: 13 }}>Ainda nada.</p>}
@@ -296,7 +378,7 @@ function Historico() {
       </> : <p className="faint" style={{ fontSize: 13 }}>Nenhuma por enquanto.</p>}
     </div>
     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-      <button className="btn sm ghost" onClick={async () => { if (confirm('Recomeçar o perfil de Referências 2? Curtidas, recusas e o que foi aprendido aqui somem. O perfil da versão atual não muda.')) { await redefinirPerfil2(); setP(await lerPerfil2()); toast('Perfil experimental redefinido') } }}>Redefinir perfil experimental</button>
+      <button className="btn sm ghost" onClick={async () => { if (confirm('Recomeçar o perfil de gosto? Curtidas, recusas e o que foi aprendido somem.')) { await redefinirPerfil2(); setP(await lerPerfil2()); toast('Perfil experimental redefinido') } }}>Redefinir perfil experimental</button>
       <button className="btn sm ghost" onClick={async () => { if (confirm('Zerar a relevância aprendida de cada fonte?')) { await zerarStats(); toast('Relevância das fontes zerada') } }}>Zerar relevância das fontes</button>
     </div>
   </Secao>

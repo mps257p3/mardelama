@@ -64,7 +64,7 @@ export const SECOES: SecaoBib[] = [
     atalhos: [
       { to: '/referencias/acervo', nome: 'Acervo', desc: 'Todas as imagens guardadas' },
       { to: '/referencias/descobrir', nome: 'Descobrir', desc: 'Obras de museus e acervos' },
-      { to: '/paineis', nome: 'Painéis', desc: 'Composições de estudo' },
+      { to: '/referencias/paineis', nome: 'Painéis', desc: 'Composições de estudo' },
     ],
   },
   {
