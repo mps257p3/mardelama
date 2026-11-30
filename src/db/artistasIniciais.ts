@@ -3,6 +3,7 @@ import { ARTISTAS_NERIKOMI, OBRAS_NERIKOMI, CAPAS_NERIKOMI } from './artistasNer
 import { ARTISTAS_REFERENCIAS, OBRAS_REFERENCIAS, CAPAS_REFERENCIAS } from './artistasReferencias'
 import { ARTISTAS_LEVA2, OBRAS_LEVA2, CAPAS_LEVA2, AJUSTES_OBRAS } from './artistasLeva2'
 import { ARTISTAS_LEVA3, OBRAS_LEVA3, CAPAS_LEVA3 } from './artistasLeva3'
+import { ARTISTAS_LEVA4, OBRAS_LEVA4, CAPAS_LEVA4 } from './artistasLeva4'
 
 /**
  * Catálogo inicial de Artistas (11 ceramistas a partir de Ryuji Iwasaki).
@@ -1600,6 +1601,7 @@ const ARTISTAS: [string, A][] = [
   ...ARTISTAS_REFERENCIAS,
   ...ARTISTAS_LEVA2,
   ...ARTISTAS_LEVA3,
+  ...ARTISTAS_LEVA4,
   ...([
     ['art-taticouto', 'Tati Couto', 'ceramica_tati_couto', 'Cerâmica'],
     ['art-carnesalvaje', 'Carne Salvaje', 'carnesalvaje', 'Cerâmica'],
@@ -1849,6 +1851,7 @@ const OBRAS_BASE: [string, O][] = [
   ...OBRAS_REFERENCIAS,
   ...OBRAS_LEVA2,
   ...OBRAS_LEVA3,
+  ...OBRAS_LEVA4,
 ]
 const OBRAS: [string, O][] = OBRAS_BASE.map(([id, o]) => [id, AJUSTES_OBRAS[id] ? { ...o, ...AJUSTES_OBRAS[id] } : o])
 
@@ -1924,7 +1927,7 @@ const CAPAS: Record<string, string> = {
   'art-makhno': 'obra-makhno-sadok', 'art-rasmussen': 'obra-rasmussen-blueloop', 'art-diale': 'obra-diale-potofjoy', 'art-economides': 'obra-economides-1',
   'art-velazquez': 'obra-velazquez-1', 'art-alexandridi': 'obra-alexandridi-mourmoura', 'art-crittenden': 'obra-crittenden-chromatic', 'art-browne': 'obra-browne-bathing',
   'art-claireabelle': 'obra-claireabelle-2', 'art-carterrose': 'obra-carterrose-selma', 'art-lottastudio': 'obra-lottastudio-wallpieces',
-  ...CAPAS_NERIKOMI, ...CAPAS_REFERENCIAS, ...CAPAS_LEVA2, ...CAPAS_LEVA3,
+  ...CAPAS_NERIKOMI, ...CAPAS_REFERENCIAS, ...CAPAS_LEVA2, ...CAPAS_LEVA3, ...CAPAS_LEVA4,
 }
 
 /** Correção 23/11: a imagem de capa da Marina Anaya saiu do ar; troca a capa e a imagem morta (se o usuário não mexeu). */
@@ -1959,7 +1962,7 @@ async function completarObras() {
 export async function semearArtistas() {
   await corrigirAnaya()
   await completarObras()
-  if (await db.ajustes.get('seed-artistas-v15')) return
+  if (await db.ajustes.get('seed-artistas-v16')) return
   const existentesA = new Set((await db.artistas.toArray()).map((x) => x.id))
   const existentesO = new Set((await db.obras.toArray()).map((x) => x.id))
   const as: Artista[] = ARTISTAS.filter(([id]) => !existentesA.has(id)).map(([id, a], i) => ({
@@ -1979,5 +1982,5 @@ export async function semearArtistas() {
     }
     for (const x of semFalas) await db.artistas.update(x.id, { falas: FALAS[x.id], atualizadoEm: Date.now() })
   })
-  await db.ajustes.put({ chave: 'seed-artistas-v15', valor: true })
+  await db.ajustes.put({ chave: 'seed-artistas-v16', valor: true })
 }
