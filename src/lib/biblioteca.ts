@@ -31,13 +31,10 @@ export const SECOES: SecaoBib[] = [
     atalhos: [{ to: '/biblioteca/colecoes', nome: 'Coleções pessoais', desc: 'Artistas e obras por tema' }],
   },
   {
-    slug: 'esmaltes', span: 2, nome: 'Esmaltes', desc: 'Formulações, acabamentos, testes e pesquisas de superfície.',
+    // só textos: esmaltes, fórmulas e testes ficam na Esmaltaria (Home), sem atalho repetido aqui
+    slug: 'esmaltes', span: 2, nome: 'Estudos de esmaltes', desc: 'Textos e anotações sobre esmaltes, acabamentos e técnicas de aplicação.',
     cats: ['Esmaltes', 'Técnicas de aplicação'], capa: commons('Ceramics glaze crazing.jpg'), reserva: '/areas/esmaltes.jpg', credito: 'Wikimedia Commons',
-    atalhos: [
-      { to: '/esmaltes', nome: 'Esmaltaria', desc: 'Esmaltes, fórmulas e testes' },
-      { to: '/familias', nome: 'Famílias', desc: 'Classificação do laboratório' },
-      { to: '/engenharia-reversa', nome: 'Engenharia reversa', desc: 'Esmaltes comerciais' },
-    ],
+    atalhos: [],
   },
   {
     slug: 'tecnicas', span: 2, nome: 'Técnicas', desc: 'Processos de construção, modelagem, decoração e queima.',
@@ -59,13 +56,10 @@ export const SECOES: SecaoBib[] = [
     atalhos: [{ to: '/curvas', nome: 'Curvas de queima', desc: 'Programações do forno' }],
   },
   {
-    slug: 'referencias', span: 3, nome: 'Referências', desc: 'Um arquivo visual de ideias, formas e possibilidades.',
+    // só textos: imagens, Descobrir e Painéis ficam em Referências (Home), sem atalho repetido aqui
+    slug: 'referencias', span: 3, nome: 'História da arte', desc: 'Textos e anotações sobre movimentos, períodos e tradições.',
     cats: ['História da arte'], capa: '/areas/referencias.jpg',
-    atalhos: [
-      { to: '/referencias/acervo', nome: 'Acervo', desc: 'Todas as imagens guardadas' },
-      { to: '/referencias/descobrir', nome: 'Descobrir', desc: 'Obras de museus e acervos' },
-      { to: '/referencias/paineis', nome: 'Painéis', desc: 'Composições de estudo' },
-    ],
+    atalhos: [],
   },
   {
     slug: 'leituras', span: 3, nome: 'Leituras', desc: 'Livros, artigos, vídeos e documentos guardados para estudo.',
