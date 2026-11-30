@@ -1813,7 +1813,10 @@ dl.fx-resumo-l dd { margin: 0; }
 .ref2-onde.ext { color: var(--terracota); }
 
 /* Referências 2 › Temas */
-.ref2-temas-acoes { display: flex; gap: 2px; justify-content: flex-end; margin: -6px 0 6px; }
+.ref2-temas-acoes { display: flex; gap: 2px; justify-content: flex-end; align-items: center; margin: -6px 0 6px; }
+.ref2-temas-ordem { flex: 1; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: 4px; }
+.ref2-temas-ordem::-webkit-scrollbar { display: none; }
+.ref2-temas-ordem .chip { flex: none; }
 .ref2-temas-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px; }
 @media (min-width: 900px) { .ref2-temas-grade { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .ref2-tema .t { font-family: var(--serif); font-size: 15.5px; line-height: 1.2; margin-top: 7px; }

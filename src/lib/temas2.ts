@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Grupo, type Referencia } from '../db/schema'
+import { definirAjuste } from '../db/settings'
 import { normaliza, textoBusca } from './filtros'
 import { traduz, UNIVERSOS, type Pedido } from './curadoria'
 import { CATEGORIAS, lerConfig2, pesosDasCategorias, lerStats, ehPin, type Categoria, type Nivel } from './ref2'
@@ -86,6 +87,24 @@ export const esteticaDo = (t: Tema): Nivel => t.estetica ?? iniciais(t)?.[0] ?? 
 export const interesseDo = (t: Tema): Nivel => t.interesse ?? iniciais(t)?.[1] ?? 2
 /** Ordem de exibição: fixados primeiro, depois a ordem manual. */
 export const ordenarTemas = (l: Tema[]) => [...l.filter((t) => t.fixado), ...l.filter((t) => !t.fixado)]
+
+/** Ordem da grade de temas. 'pinterest' segue a ordem das pastas no Pinterest; 'manual' é a das setas em Organizar. */
+export type OrdemTemas = 'pinterest' | 'nome' | 'quantidade' | 'manual'
+export const CHAVE_ORDEM_TEMAS = 'ref2.temas.ordem'
+/** Fixados sempre primeiro; depois a ordem escolhida. Temas sem pasta do Pinterest vão para o fim, na ordem manual. */
+export function ordenarTemasPor(l: Tema[], ordem: OrdemTemas, ordemPastas: string[], quantidade: (t: Tema) => number) {
+  const base = ordenarTemas(l)
+  if (ordem === 'manual') return base
+  const pos = new Map(ordemPastas.map((g, i) => [g, i]))
+  const posTema = (t: Tema) => Math.min(...t.colecoes.map((c) => pos.get(c) ?? Infinity), Infinity)
+  const cmp = (a: Tema, b: Tema) =>
+    ordem === 'nome' ? a.nome.localeCompare(b.nome, 'pt-BR')
+    : ordem === 'quantidade' ? quantidade(b) - quantidade(a)
+    : posTema(a) - posTema(b) || 0
+  const idx = new Map(base.map((t, i) => [t.id, i]))
+  const ord = (xs: Tema[]) => [...xs].sort((a, b) => cmp(a, b) || idx.get(a.id)! - idx.get(b.id)!)
+  return [...ord(base.filter((t) => t.fixado)), ...ord(base.filter((t) => !t.fixado))]
+}
 export const subtemasDe = (t: Tema, l: Tema[]) => l.filter((x) => x.pai === t.id)
 /** Coleções do tema e dos seus subtemas. */
 export const colecoesDoTema = (t: Tema, l: Tema[]) => [...new Set([...t.colecoes, ...subtemasDe(t, l).flatMap((x) => x.colecoes)])]
@@ -152,11 +171,11 @@ export const criarTema = (nome: string, colecoes: string[], extra: Partial<Tema>
 export const editarTema = (id: string, mud: Partial<Tema>) => mudarTemas((e) => {
   e.lista = e.lista.map((t) => (t.id === id ? { ...t, ...mud, ...(mud.nome && !t.assunto ? { assunto: assuntoDe(mud.nome)?.id } : {}) } : t))
 })
-export const moverTema = (id: string, d: -1 | 1) => mudarTemas((e) => {
+export const moverTema = (id: string, d: -1 | 1) => { definirAjuste(CHAVE_ORDEM_TEMAS, 'manual'); return mudarTemas((e) => {
   const i = e.lista.findIndex((t) => t.id === id), j = i + d
   if (i < 0 || j < 0 || j >= e.lista.length) return
   const l = [...e.lista]; [l[i], l[j]] = [l[j], l[i]]; e.lista = l
-})
+}) }
 /** Junta `de` em `em`: as coleções e palavras de um passam para o outro; `de` deixa de existir (as coleções continuam intactas). */
 export const combinarTemas = (em: string, de: string) => mudarTemas((e) => {
   const a = e.lista.find((t) => t.id === em), b = e.lista.find((t) => t.id === de)

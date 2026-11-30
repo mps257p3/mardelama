@@ -88,8 +88,13 @@ export async function escolherPaineis(escolha: { painel: PainelPinterest; grupo:
   const perfil = await lerPerfil()
   paineis.forEach((p) => { const k = traduz(p.nome); if (k.length > 2) perfil.termos[k] = Math.max(perfil.termos[k] ?? 0, 1) })
   await salvarPerfil(perfil)
+  await guardarOrdemPastas(paineis)
   return salvarConfig({ paineis })
 }
+
+/** Ordem das pastas como o Pinterest as lista (ids das coleções do app), para os Temas seguirem a mesma ordem. */
+export const CHAVE_ORDEM_PASTAS = 'pinterest.ordemPastas'
+const guardarOrdemPastas = (paineis: PainelEscolhido[]) => definirAjuste(CHAVE_ORDEM_PASTAS, paineis.map((p) => p.grupoId))
 
 const idDoPin = (pinId: string) => 'pinterest-' + pinId
 const site = (url?: string) => { try { return url ? new URL(url).hostname.replace(/^www\./, '') : undefined } catch { return undefined } }
@@ -122,6 +127,7 @@ async function executar(aviso?: (t: string) => void): Promise<ResultadoPinterest
   if (!estado.conectado) throw new ErroPinterest('Pinterest não conectado.', 'DESCONECTADO')
   const cfg = estado.config
   const paineis = cfg.paineis ?? []
+  await guardarOrdemPastas(paineis)
   const res: ResultadoPinterest = { novos: 0, atualizados: 0, pedidos: 0, analisados: 0, quando: Date.now() }
   if (!paineis.length) return res
   const existentes = new Map((await db.referencias.filter(ehPin).toArray()).map((r) => [r.origem!, r]))
