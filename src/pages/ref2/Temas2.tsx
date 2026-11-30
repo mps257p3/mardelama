@@ -3,11 +3,13 @@ import { Link } from 'react-router-dom'
 import { ArrowDown, ArrowUp, Check, Eye, EyeOff, Images, Merge, Pencil, Pin, Plus, SlidersHorizontal, Trash2, X } from 'lucide-react'
 import { useGrupos, useReferencias } from '../../db/hooks'
 import type { Grupo, Referencia } from '../../db/schema'
+import { definirAjuste, useAjuste } from '../../db/settings'
+import { CHAVE_ORDEM_PASTAS } from '../../lib/pinterestConta'
 import { normaliza } from '../../lib/filtros'
 import type { Nivel } from '../../lib/ref2'
 import {
   aceitarSugestao, analisarConteudo, ancorasDoTema, apagarTema, colecoesDoPinterest, colecoesDoTema, combinarTemas, criarTema, editarTema, esteticaDo,
-  ignorarSugestao, interesseDo, moverTema, ordenarTemas, refsDoTema, sincronizarTemas, subtemasDe, useTemas, type Tema,
+  ignorarSugestao, interesseDo, moverTema, ordenarTemas, ordenarTemasPor, refsDoTema, CHAVE_ORDEM_TEMAS, type OrdemTemas, sincronizarTemas, subtemasDe, useTemas, type Tema,
 } from '../../lib/temas2'
 import { Sheet } from '../../ui/Sheet'
 import { useToast } from '../../ui/toast'
@@ -77,13 +79,20 @@ export function GradeTemas() {
   const d = useDadosTemas()
   const [organizar, setOrganizar] = useState(false)
   const [novo, setNovo] = useState(false)
+  const ordem = useAjuste<OrdemTemas>(CHAVE_ORDEM_TEMAS, 'nome')
+  const ordemPastas = useAjuste<string[]>(CHAVE_ORDEM_PASTAS, [])
   // pastas novas do Pinterest entram sozinhas num tema (uma vez), classificadas pelo conteúdo; as que você tirar não voltam
   useEffect(() => { sincronizarTemas().catch(() => undefined) }, [])
   if (!d) return null
-  const principais = ordenarTemas(d.e.lista.filter((t) => !t.pai))
+  const quantidade = (t: Tema) => { const x = d.dados(t); return x.daColecao.length + x.doAssunto.length }
+  const principais = ordenarTemasPor(d.e.lista.filter((t) => !t.pai), ordem, ordemPastas, quantidade)
   const visiveis = principais.filter((t) => !t.oculto)
+  const ORDENS: [OrdemTemas, string][] = [['nome', 'A–Z'], ['quantidade', 'Mais referências'], ...(ordemPastas.length ? [['pinterest', 'Como no Pinterest'] as [OrdemTemas, string]] : []), ['manual', 'Minha ordem']]
   return <section className="ref2-temas">
     <div className="ref2-temas-acoes">
+      {d.e.lista.length > 1 && <div className="chips ref2-temas-ordem" role="radiogroup" aria-label="Ordem dos temas">
+        {ORDENS.map(([k, l]) => <button key={k} role="radio" aria-checked={ordem === k} className={'chip' + (ordem === k ? ' on' : '')} onClick={() => definirAjuste(CHAVE_ORDEM_TEMAS, k)}>{l}</button>)}
+      </div>}
       <button className="iconbtn" aria-label="Novo tema" title="Novo tema" onClick={() => setNovo(true)}><Plus size={17} /></button>
       {d.e.lista.length > 0 && <button className="iconbtn" aria-label="Organizar temas" title="Organizar temas" onClick={() => setOrganizar(true)}><SlidersHorizontal size={16} /></button>}
     </div>
