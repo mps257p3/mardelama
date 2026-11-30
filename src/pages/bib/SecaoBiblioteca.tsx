@@ -7,7 +7,6 @@ import { db } from '../../db/schema'
 import { secaoDaCategoria, secaoPorSlug, type SecaoBib } from '../../lib/biblioteca'
 import { normaliza, textoBusca } from '../../lib/filtros'
 import { Foto } from '../../ui/form'
-import { ImgRef, temImagem } from '../ref/ImgRef'
 import { CapaImg } from './Biblioteca'
 
 const ICONE = { texto: BookOpen, link: Link2, arquivo: FileText, livro: BookOpen, artigo: FileText, video: Video }
@@ -32,9 +31,7 @@ export function HeroSecao({ s, children }: { s: SecaoBib; children?: React.React
 function Vitrine({ s }: { s: SecaoBib }) {
   const amostra = useLiveQuery(async () => {
     const vivos = <T extends { excluido?: 0 | 1 }>(xs: T[]) => xs.filter((x) => !x.excluido)
-    if (s.slug === 'esmaltes') return vivos(await db.esmaltes.orderBy('atualizadoEm').reverse().toArray()).filter((e) => e.fotos[0]).slice(0, 12).map((e) => ({ id: e.id, to: `/esmaltes/${e.id}`, t: e.nome, foto: e.fotos[0] as string | undefined, el: undefined as React.ReactNode }))
     if (s.slug === 'materiais') return vivos(await db.materiais.orderBy('nome').toArray()).filter((m) => m.fotos?.[0]).slice(0, 12).map((m) => ({ id: m.id, to: `/materiais/${m.id}`, t: m.nome, foto: m.fotos[0] as string | undefined, el: undefined as React.ReactNode }))
-    if (s.slug === 'referencias') return vivos(await db.referencias.orderBy('criadoEm').reverse().limit(60).toArray()).filter(temImagem).slice(0, 12).map((r) => ({ id: r.id, to: `/referencias/${r.id}`, t: r.titulo, foto: undefined, el: <ImgRef r={r} /> as React.ReactNode }))
     return []
   }, [s.slug], [])
   if (!s.atalhos.length && !amostra.length) return null
