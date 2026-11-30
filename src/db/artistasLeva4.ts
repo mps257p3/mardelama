@@ -58,7 +58,7 @@ export const ARTISTAS_LEVA4: [string, A][] = [
     tecnicas: ['Construção manual', 'Modelagem', 'Pintura à mão'], materiais: ['Cerâmica', 'Componentes elétricos'], esmaltes: ['Esmalte brilhante'],
     tiposObra: ['Luminárias', 'Vasos', 'Porta-utensílios', 'Porta-joias', 'Enfeites'], esteticas: ['Infantil', 'Ilustrada', 'Colorida', 'Bem-humorada'],
     tags: ['espanha', 'luminária', 'bichos', 'ilustração', 'infantil'],
-    relacionados: ['art-hannahsimpson', 'art-lottastudio'],
+    relacionados: ['art-hannahsimpson', 'art-lottastudio', 'art-ilsungna', 'art-dapollonio', 'art-calaca'],
   }],
 ]
 
