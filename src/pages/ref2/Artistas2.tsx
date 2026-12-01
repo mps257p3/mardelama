@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ExternalLink, Heart, RefreshCw, Search, Sparkles, X } from 'lucide-react'
+import { ExternalLink, Heart, RefreshCw, Search, Shuffle, Sparkles, X } from 'lucide-react'
 import { db, type Artista, type Obra, type Referencia } from '../../db/schema'
 import { useAjuste, definirAjuste } from '../../db/settings'
 import type { ItemDescoberta } from '../../lib/fontes'
@@ -14,6 +14,7 @@ import { Voltar } from '../../ui/Voltar'
 import { ImgObra } from '../bib/art/ImgObra'
 import { obraDeCapa } from '../bib/art/Artistas'
 import { PesquisaIA } from '../bib/art/PesquisaIA'
+import { VisorObras } from '../bib/art/VisorObras'
 import { ImgRef, temImagem } from '../ref/ImgRef'
 import { VisorRefs } from '../ref/VisorRefs'
 import { Mural2, useAcoes2, Visor2 } from './Feed2'
@@ -35,13 +36,14 @@ export function autoriaDe(x: ItemDescoberta, nome: string): 'fonte' | 'citado' |
 
 /* ---------------- modo Artistas do Descobrir ---------------- */
 export function ArtistasModo({ rodada, onOcupado }: { rodada: number; onOcupado: (b: boolean) => void }) {
-  const sub = useAjuste<'seus' | 'novos'>('ref2.artistas.sub', 'seus')
+  const sub = useAjuste<'seus' | 'obras' | 'novos'>('ref2.artistas.sub', 'seus')
   return <>
     <div className="seg ref2-sub">
       <button className={sub === 'seus' ? 'on' : ''} onClick={() => definirAjuste('ref2.artistas.sub', 'seus')}>Seus artistas</button>
+      <button className={sub === 'obras' ? 'on' : ''} onClick={() => definirAjuste('ref2.artistas.sub', 'obras')}>Obras</button>
       <button className={sub === 'novos' ? 'on' : ''} onClick={() => definirAjuste('ref2.artistas.sub', 'novos')}>Novos artistas</button>
     </div>
-    {sub === 'seus' ? <SeusArtistas /> : <NovosArtistas rodada={rodada} onOcupado={onOcupado} />}
+    {sub === 'seus' ? <SeusArtistas /> : sub === 'obras' ? <ObrasDosEstudos /> : <NovosArtistas rodada={rodada} onOcupado={onOcupado} />}
   </>
 }
 
@@ -65,6 +67,73 @@ function CardArtista2({ a, capa }: { a: Artista; capa?: Obra }) {
     <span className="txt"><span className="nome">{a.nome}{a.favorito ? <Heart size={12} fill="currentColor" className="fav" aria-label="Favorito" /> : null}</span>
       {(a.linguagem || a.especialidade) && <span className="ling">{a.linguagem ?? a.especialidade}</span>}</span>
   </Link>
+}
+
+/* ---------------- Obras: mural com as obras de todos os estudos, com o nome de cada artista ---------------- */
+const POR_PAGINA = 60
+function embaralhar<T>(xs: T[], semente: number) {
+  let x = semente || 1
+  const r = () => { x = (x * 16807) % 2147483647; return x / 2147483647 }
+  const out = [...xs]
+  for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [out[i], out[j]] = [out[j], out[i]] }
+  return out
+}
+function ObrasDosEstudos() {
+  const [q, setQ] = useState('')
+  const [artistaId, setArtistaId] = useState('')
+  const ordem = useAjuste<'misturadas' | 'artista'>('ref2.obras.ordem', 'misturadas')
+  const [semente, setSemente] = useState(() => Math.floor(Math.random() * 1e9))
+  const filtroK = [q, artistaId, ordem].join('|')
+  const [pag, setPag] = useState({ k: filtroK, n: POR_PAGINA })
+  const n = pag.k === filtroK ? pag.n : POR_PAGINA   // trocar o filtro volta para a primeira página
+  const [visor, setVisor] = useState<number>()
+  const d = useLiveQuery(async () => {
+    const artistas = new Map(vivos(await db.artistas.toArray()).map((a) => [a.id, a]))
+    const obras = vivos(await db.obras.toArray()).filter((o) => (o.arquivo || o.imagem) && artistas.has(o.artistaId))
+    return { artistas, obras }
+  }, [])
+  const lista = useMemo(() => {
+    if (!d) return []
+    const nq = normaliza(q.trim())
+    const xs = d.obras.filter((o) => {
+      if (artistaId && o.artistaId !== artistaId) return false
+      if (!nq) return true
+      const a = d.artistas.get(o.artistaId)!
+      return normaliza([a.nome, a.pais.join(' '), a.tecnicas.join(' '), a.esteticas.join(' '), a.materiais.join(' '), o.titulo, o.serie, o.materiais, o.tecnica, o.esmaltacao].filter(Boolean).join(' ')).includes(nq)
+    })
+    if (ordem === 'artista') return xs.sort((a, b) => d.artistas.get(a.artistaId)!.nome.localeCompare(d.artistas.get(b.artistaId)!.nome, 'pt-BR'))
+    return embaralhar(xs.sort((a, b) => a.id.localeCompare(b.id)), semente)
+  }, [d, q, artistaId, ordem, semente])
+  if (!d) return null
+  const nomes = [...d.artistas.values()].filter((a) => d.obras.some((o) => o.artistaId === a.id)).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+  const nArt = new Set(lista.map((o) => o.artistaId)).size
+  return <>
+    <div className="busca-c ref2-busca-art"><Search size={16} /><input className="input" placeholder="Artista, técnica, estética, país..." value={q} onChange={(e) => setQ(e.target.value)} />{q && <button className="limpar-busca" aria-label="Limpar" onClick={() => setQ('')}><X size={15} /></button>}</div>
+    <div className="ref2-obras-ctl">
+      <select className="input" value={artistaId} onChange={(e) => setArtistaId(e.target.value)} aria-label="Filtrar por artista">
+        <option value="">Todos os artistas</option>
+        {nomes.map((a) => <option key={a.id} value={a.id}>{a.nome}</option>)}
+      </select>
+      <div className="seg">
+        <button className={ordem === 'misturadas' ? 'on' : ''} onClick={() => ordem === 'misturadas' ? setSemente((s) => s + 7919) : definirAjuste('ref2.obras.ordem', 'misturadas')}><Shuffle size={13} />Misturadas</button>
+        <button className={ordem === 'artista' ? 'on' : ''} onClick={() => definirAjuste('ref2.obras.ordem', 'artista')}>Por artista</button>
+      </div>
+    </div>
+    <p className="faint ref2-obras-conta">{lista.length} {lista.length === 1 ? 'obra' : 'obras'} de {nArt} {nArt === 1 ? 'artista' : 'artistas'}</p>
+    {lista.length === 0 ? <div className="empty"><span className="serif">Nenhuma obra com esse filtro.</span></div>
+      : <div className="ref2-obras-estudos">{lista.slice(0, n).map((o, i) => {
+        const a = d.artistas.get(o.artistaId)!
+        return <figure key={o.id} className="ref2-obra-est">
+          <button className="ph" onClick={() => setVisor(i)} aria-label={o.titulo ?? a.nome}><ImgObra o={o} alt={o.titulo ?? a.nome} /></button>
+          <figcaption>
+            <Link to={`${BASE2}/artistas/${a.id}`} className="nome">{a.nome}</Link>
+            {o.titulo && <span className="tit">{o.titulo}{o.ano ? `, ${o.ano}` : ''}</span>}
+          </figcaption>
+        </figure>
+      })}</div>}
+    {lista.length > n && <div style={{ textAlign: 'center', margin: '8px 0 24px' }}><button className="btn sm ghost" onClick={() => setPag({ k: filtroK, n: n + POR_PAGINA })}>Mostrar mais ({lista.length - n})</button></div>}
+    {visor != null && <VisorObras obras={lista} inicio={visor} artistas={d.artistas} onClose={() => setVisor(undefined)} />}
+  </>
 }
 
 /* ---------------- Novos artistas: só com obra real e fonte verificável ---------------- */

@@ -1892,3 +1892,18 @@ dl.fx-resumo-l dd { margin: 0; }
 .ref2-pin-hist li { display: flex; gap: 10px; }
 .ref2-pin-pastas { display: flex; flex-wrap: wrap; gap: 6px; }
 .ref2-ger-par { font-size: 12px; margin: 2px 0 6px; }
+
+/* Referências › Artistas › Obras: mural das obras dos estudos, com o nome do artista */
+.ref2-obras-ctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 8px; }
+.ref2-obras-ctl select { flex: 1 1 180px; min-width: 0; height: 38px; }
+.ref2-obras-conta { font-size: 12.5px; margin: 0 0 10px; }
+.ref2-obras-estudos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 8px; margin: 0 0 18px; }
+@media (min-width: 700px) { .ref2-obras-estudos { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .ref2-obras-estudos { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.ref2-obra-est { margin: 0; min-width: 0; }
+.ref2-obra-est .ph { display: block; width: 100%; padding: 0; border: 0; aspect-ratio: 1; border-radius: 4px; overflow: hidden; background: var(--surface-2); cursor: zoom-in; }
+.ref2-obra-est .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ref2-obra-est figcaption { display: flex; flex-direction: column; gap: 1px; padding: 6px 2px 0; min-width: 0; }
+.ref2-obra-est .nome { font-size: 13px; font-weight: 600; color: var(--ink); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ref2-obra-est .tit { font-size: 12px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.visor-artista { background: none; border: 0; padding: 0; color: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
