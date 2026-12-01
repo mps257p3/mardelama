@@ -11,6 +11,7 @@ import { OBRAS_EXTRAS2 } from './obrasExtras2'
 import { OBRAS_EXTRAS3 } from './obrasExtras3'
 import { OBRAS_EXTRAS4 } from './obrasExtras4'
 import { OBRAS_EXTRAS5 } from './obrasExtras5'
+import { OBRAS_EXTRAS6 } from './obrasExtras6'
 
 /**
  * Catálogo inicial de Artistas (11 ceramistas a partir de Ryuji Iwasaki).
@@ -1864,7 +1865,7 @@ const OBRAS_BASE: [string, O][] = [
   ...OBRAS_LEVA5,
   ...OBRAS_LEVA6,
   ...OBRAS_EXTRAS1,
-  ...OBRAS_EXTRAS2, ...OBRAS_EXTRAS3, ...OBRAS_EXTRAS4, ...OBRAS_EXTRAS5,
+  ...OBRAS_EXTRAS2, ...OBRAS_EXTRAS3, ...OBRAS_EXTRAS4, ...OBRAS_EXTRAS5, ...OBRAS_EXTRAS6,
 ]
 const OBRAS: [string, O][] = OBRAS_BASE.map(([id, o]) => [id, AJUSTES_OBRAS[id] ? { ...o, ...AJUSTES_OBRAS[id] } : o])
 
@@ -1975,7 +1976,7 @@ async function completarObras() {
 export async function semearArtistas() {
   await corrigirAnaya()
   await completarObras()
-  if (await db.ajustes.get('seed-artistas-v23')) return
+  if (await db.ajustes.get('seed-artistas-v24')) return
   const existentesA = new Set((await db.artistas.toArray()).map((x) => x.id))
   const existentesO = new Set((await db.obras.toArray()).map((x) => x.id))
   const as: Artista[] = ARTISTAS.filter(([id]) => !existentesA.has(id)).map(([id, a], i) => ({
@@ -1995,5 +1996,5 @@ export async function semearArtistas() {
     }
     for (const x of semFalas) await db.artistas.update(x.id, { falas: FALAS[x.id], atualizadoEm: Date.now() })
   })
-  await db.ajustes.put({ chave: 'seed-artistas-v23', valor: true })
+  await db.ajustes.put({ chave: 'seed-artistas-v24', valor: true })
 }
