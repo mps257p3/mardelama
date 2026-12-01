@@ -17,7 +17,8 @@ export function fichaObra(o: Obra) {
 }
 
 /** Visor das obras: ampliar, favoritar, salvar como referência e ir às conexões. */
-export function VisorObras({ obras, inicio, artista, onClose }: { obras: Obra[]; inicio: number; artista?: Artista; onClose: () => void }) {
+/** `artistas` (por id): para o visor de obras de vários artistas, com o nome de cada um e o atalho para o estudo. */
+export function VisorObras({ obras, inicio, artista: unico, artistas, onClose }: { obras: Obra[]; inicio: number; artista?: Artista; artistas?: Map<string, Artista>; onClose: () => void }) {
   useFecharComVoltar(onClose)
   const [i, setI] = useState(Math.max(0, inicio))
   const [info, setInfo] = useState(true)
@@ -36,6 +37,7 @@ export function VisorObras({ obras, inicio, artista, onClose }: { obras: Obra[];
   })
   const o = obras[Math.min(i, n - 1)]
   if (!o) return null
+  const artista = unico ?? artistas?.get(o.artistaId)
   return createPortal(
     <div className="visor visor-ref" role="dialog" aria-label="Obra ampliada"
       onTouchStart={(e) => { toque.current = e.touches[0].clientX }}
@@ -46,7 +48,9 @@ export function VisorObras({ obras, inicio, artista, onClose }: { obras: Obra[];
       </div>
       <div className="visor-img"><Zoom key={o.id} onZoom={setAmpliado} onToque={() => setInfo((v) => !v)}><ImgObra o={o} style={{ objectFit: 'contain', background: 'transparent' }} /></Zoom></div>
       {info && !ampliado && <div className="visor-info" onClick={() => setInfo(false)}>
-        <p className="meta" style={{ marginTop: 0 }}>{artista?.nome}</p>
+        {artistas && artista
+          ? <button className="meta visor-artista" style={{ marginTop: 0 }} onClick={(e) => { e.stopPropagation(); onClose(); nav(`/referencias/artistas/${artista.id}`) }}>{artista.nome} ›</button>
+          : <p className="meta" style={{ marginTop: 0 }}>{artista?.nome}</p>}
         <h2>{o.titulo || o.serie || 'Sem título'}</h2>
         <div className="meta">{fichaObra(o).map(([k, v]) => <div key={k}>{k}: {v}</div>)}</div>
         {o.notas && <p className="desc">{o.notas}</p>}
