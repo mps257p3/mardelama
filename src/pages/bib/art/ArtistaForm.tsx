@@ -34,7 +34,7 @@ export default function ArtistaForm() {
     if (!a?.nome.trim()) { toast('Escreva o nome do artista'); return }
     const x: A = { ...a, nome: a.nome.trim(), pais: txt.pais.split(',').map((p) => p.trim()).filter(Boolean), caracteristicas: textoParaLista(txt.caracteristicas), estudar: textoParaLista(txt.estudar), publicacoes: textoFontes(txt.publicacoes), fontes: textoFontes(txt.fontes), processos: a.processos.filter((p) => p.texto.trim()) }
     if (x.id) { await db.artistas.put({ ...(x as Artista), atualizadoEm: Date.now() }); nav(`/biblioteca/artistas/${x.id}`, { replace: true }) }
-    else { const n = novo(x); await db.artistas.add(n); nav(`/biblioteca/artistas/${n.id}`, { replace: true }) }
+    else { const n = novo(x); await db.artistas.add(n); import('../../../lib/cruzarMural').then((m) => m.alimentarMural(n)).catch(() => undefined); nav(`/biblioteca/artistas/${n.id}`, { replace: true }) }
     toast('Estudo salvo')
   }
   return (

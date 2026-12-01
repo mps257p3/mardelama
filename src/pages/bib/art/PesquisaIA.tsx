@@ -89,6 +89,8 @@ export function PesquisaIA({ artista: existente, nomeInicial, onClose }: { artis
     const existentes = new Set((await db.obras.where('artistaId').equals(id).toArray()).map((o) => o.imagem))
     const obras = r.obras.filter((o, i) => m('o' + i) && !existentes.has(o.imagem))
     if (obras.length) await db.obras.bulkAdd(obras.map((o) => novo({ artistaId: id, titulo: o.titulo || undefined, ano: o.ano || undefined, dimensoes: o.dimensoes || undefined, materiais: o.materiais || undefined, imagem: o.imagem, fonte: o.fonte, credito: o.credito || undefined, tags: [] })))
+    // cruzamento com o mural de Obras: estudo novo já sai buscando obras com autoria conferida (em segundo plano)
+    if (novoEstudo) { const n = await db.artistas.get(id); if (n) import('../../../lib/cruzarMural').then((m) => m.alimentarMural(n)).catch(() => undefined) }
     toast(novoEstudo ? 'Estudo criado' : 'Perfil atualizado')
     onClose()
     if (novoEstudo) nav(`/biblioteca/artistas/${id}`)
