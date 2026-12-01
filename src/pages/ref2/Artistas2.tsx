@@ -14,6 +14,7 @@ import { Voltar } from '../../ui/Voltar'
 import { ImgObra } from '../bib/art/ImgObra'
 import { obraDeCapa } from '../bib/art/Artistas'
 import { PesquisaIA } from '../bib/art/PesquisaIA'
+import { cruzarPendentes } from '../../lib/cruzarMural'
 import { VisorObras } from '../bib/art/VisorObras'
 import { ImgRef, temImagem } from '../ref/ImgRef'
 import { VisorRefs } from '../ref/VisorRefs'
@@ -87,6 +88,9 @@ function ObrasDosEstudos() {
   const [pag, setPag] = useState({ k: filtroK, n: POR_PAGINA })
   const n = pag.k === filtroK ? pag.n : POR_PAGINA   // trocar o filtro volta para a primeira página
   const [visor, setVisor] = useState<number>()
+  const [cruzando, setCruzando] = useState(false)
+  // cruzamento com os estudos: artista novo (ou com menos de 20 obras e ainda não cruzado) ganha obras de museus e acervos
+  useEffect(() => { let vivo = true; setCruzando(true); cruzarPendentes().finally(() => { if (vivo) setCruzando(false) }); return () => { vivo = false } }, [])
   const d = useLiveQuery(async () => {
     const artistas = new Map(vivos(await db.artistas.toArray()).map((a) => [a.id, a]))
     const obras = vivos(await db.obras.toArray()).filter((o) => (o.arquivo || o.imagem) && artistas.has(o.artistaId))
@@ -119,7 +123,7 @@ function ObrasDosEstudos() {
         <button className={ordem === 'artista' ? 'on' : ''} onClick={() => definirAjuste('ref2.obras.ordem', 'artista')}>Por artista</button>
       </div>
     </div>
-    <p className="faint ref2-obras-conta">{lista.length} {lista.length === 1 ? 'obra' : 'obras'} de {nArt} {nArt === 1 ? 'artista' : 'artistas'}</p>
+    <p className="faint ref2-obras-conta">{lista.length} {lista.length === 1 ? 'obra' : 'obras'} de {nArt} {nArt === 1 ? 'artista' : 'artistas'}{cruzando ? ' · buscando obras de artistas novos…' : ''}</p>
     {lista.length === 0 ? <div className="empty"><span className="serif">Nenhuma obra com esse filtro.</span></div>
       : <div className="ref2-obras-estudos">{lista.slice(0, n).map((o, i) => {
         const a = d.artistas.get(o.artistaId)!
