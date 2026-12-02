@@ -76,7 +76,64 @@ const nerikomi = [
   '<blockquote>Observação: A descrição foi elaborada a partir das imagens do processo. As proporções de pigmentos são sugestões para experimentação, não a formulação original do artista. A temperatura de queima e a composição do esmalte utilizado não foram confirmadas.</blockquote>',
 ].join('\n')
 
+export const GUIA_PONTILHAMENTO = 'bib-guia-pontilhamento-terceira-queima'
+
+const passo = (n: number, t: string, txt: string) => `<p><strong>${n}. ${t}</strong><br>${txt}</p>`
+const foto = (src: string, legenda: string) => `<figure><img src="${src}" alt="${legenda}" loading="lazy"><figcaption>${legenda}</figcaption></figure>`
+const pontilhamento = [
+  '<p><strong>Protocolo experimental para obter pontos coloridos sobre um fundo fosco, texturizado e potencialmente poroso.</strong></p>',
+  '<p>Caderno de técnicas: superfícies cerâmicas<br>Família: pontilhado com bisnaga (slip trailing)<br>Aplicação: sobre peça já queimada em alta<br>Efeito: pontos em relevo coloridos sobre fundo azul granulado.</p>',
+  '<h3>Referência visual</h3>',
+  foto('/seed/tecnicas/pontilhamento-peca.jpg', 'Peça azul com pontos vermelhos em relevo. Imagem fornecida pelo usuário.'),
+  foto('/seed/tecnicas/pontilhamento-processo.jpg', 'Aplicação dos pontos rosados com bisnaga de precisão. Imagem fornecida pelo usuário.'),
+  '<p>A imagem mostra a aplicação de pequenos pontos rosados com uma bisnaga de precisão sobre uma superfície azul granulada.</p>',
+  '<p>A técnica lembra o slip trailing, mas a composição dos materiais e as temperaturas usadas na referência não podem ser confirmadas pela fotografia.</p>',
+  '<h3>Estratégia proposta</h3>',
+  '<table><thead><tr><th>Queima</th><th>Temperatura</th></tr></thead><tbody>',
+  '<tr><td>1ª · Biscoito</td><td>950 °C</td></tr>',
+  '<tr><td>2ª · Fundo texturizado</td><td>1250 °C</td></tr>',
+  '<tr><td>3ª · Relevo colorido</td><td>Até 900 °C</td></tr>',
+  '</tbody></table>',
+  '<p>O objetivo é separar a maturação da massa cerâmica da decoração em baixa temperatura, ampliando as possibilidades de cor.</p>',
+  '<h3>Passo a passo: preparação e aplicação</h3>',
+  passo(1, 'Prepare a peça', 'Modele com massa adequada a 1250 °C. Deixe secar completamente e faça o biscoito em torno de 950 °C, respeitando as recomendações da massa.'),
+  passo(2, 'Aplique o fundo azul', 'Escolha um esmalte seco (dry glaze) ou engobe refratário formulado para alta temperatura. Procure uma superfície com microtextura e, se possível, porosidade aberta após a queima. Um esmalte mate não é necessariamente poroso.'),
+  passo(3, 'Faça a segunda queima', 'Queime a aproximadamente 1250 °C, conforme a faixa de maturação da massa e do revestimento. Use cones testemunha adequados ao ciclo. Deixe esfriar completamente.'),
+  passo(4, 'Verifique e limpe a superfície', 'Teste uma gota de água em uma amostra: absorção e escurecimento podem indicar porosidade aberta. Limpe poeira e gordura e deixe secar. Não lixe a seco.'),
+  passo(5, 'Prepare a pasta de relevo', 'Prefira uma pasta vitrificável para terceiro fogo, sem chumbo, indicada para superfícies já queimadas. Se formular uma pasta experimental, use frita compatível com a temperatura final, caulim, pigmento adequado e veículo com CMC. A frita favorece a ligação vítrea; o caulim ajuda a sustentar o volume; o CMC auxilia apenas na fixação antes da queima.'),
+  passo(6, 'Aplique as bolinhas', 'Ajuste a consistência para que a gota mantenha sua forma. Use bisnaga de precisão com bico fino, mantendo pressão constante. Faça pontos pequenos e espaçados. Deixe secar totalmente antes de manusear ou queimar.'),
+  '<h3>Queima e validação</h3>',
+  passo(7, 'Faça a terceira queima', 'Utilize a temperatura indicada pelo fabricante da pasta ou da frita, dentro da faixa proposta de 750 a 900 °C, quando compatível. Não presuma que toda frita amadurece a 900 °C. Use ventilação adequada e siga as instruções do produto e do forno.'),
+  passo(8, 'Avalie o resultado', 'Após o resfriamento, verifique se os pontos mantiveram o volume, a cor e a aderência. Observe fissuras, desprendimentos, escorrimento e mudanças no fundo. Em amostras, faça um teste moderado de raspagem e repita a inspeção após alguns dias.'),
+  '<h3>Matriz inicial de testes</h3>',
+  '<p>Prepare três amostras com a mesma massa, pasta, tamanho de pontos e ciclo de terceira queima. Varie apenas o revestimento de fundo.</p>',
+  '<table><thead><tr><th>Amostra</th><th>Fundo</th><th>O que observar</th></tr></thead><tbody>',
+  '<tr><td>A</td><td>Esmalte mate</td><td>Aderência em superfície vitrificada</td></tr>',
+  '<tr><td>B</td><td>Dry glaze</td><td>Ancoragem e preservação do relevo</td></tr>',
+  '<tr><td>C</td><td>Engobe sinterizado</td><td>Absorção e resistência da interface</td></tr>',
+  '</tbody></table>',
+  '<h3>Critérios de aprovação</h3>',
+  '<p>Pontos firmes, sem trincas ou destacamento, com volume preservado e cor satisfatória. Registre a identificação dos materiais, temperatura, cone, tamanho dos pontos e fotografias antes e depois da queima.</p>',
+  '<h3>Limites do protocolo</h3>',
+  '<p>A porosidade ajuda na ancoragem, mas não substitui uma ligação vítrea compatível. A receita e o ciclo ainda precisam ser validados experimentalmente. Use em peças decorativas; não considere o acabamento adequado ao contato alimentar sem ensaios específicos. Evite inalar pós cerâmicos e siga as fichas de segurança.</p>',
+  '<h3>Termos para pesquisa</h3>',
+  ul(['Slip trailing', 'Raised dots ceramic', 'Dry glaze texture', 'Third firing / overglaze enamel', 'Relief enamel paste']),
+  '<blockquote>Origem: imagens fornecidas pelo usuário, usadas só como referência de pesquisa. Protocolo experimental: materiais e temperaturas da peça original não foram confirmados.</blockquote>',
+].join('\n')
+
 export async function semearGuias() {
+  if (!(await db.ajustes.get('seed-guia-pontilhamento-v1'))) {
+    if (!(await db.conteudos.get(GUIA_PONTILHAMENTO))) {
+      const t = Date.UTC(2026, 11, 2, 13)
+      await db.conteudos.add({
+        id: GUIA_PONTILHAMENTO, criadoEm: t, atualizadoEm: t, excluido: 0, favorito: 0,
+        titulo: 'Pontilhamento em relevo com terceira queima', categoria: 'Técnicas de decoração', formato: 'texto', corpo: pontilhamento, arquivos: [],
+        autor: 'Protocolo experimental · imagens fornecidas pelo usuário',
+        tags: ['pontilhamento', 'relevo', 'terceira queima', 'slip trailing', 'bisnaga', 'dry glaze', 'engobe', 'decoração'],
+      })
+    }
+    await db.ajustes.put({ chave: 'seed-guia-pontilhamento-v1', valor: true })
+  }
   if (!(await db.ajustes.get('seed-guia-nerikomi-v1'))) {
     if (!(await db.conteudos.get(GUIA_NERIKOMI))) {
       const t = Date.UTC(2026, 10, 26, 17, 20)
