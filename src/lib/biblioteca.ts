@@ -21,6 +21,8 @@ export interface SecaoBib {
   span?: number
   /** partes do ateliê que pertencem a esta seção */
   atalhos: Atalho[]
+  /** nome curto de cada categoria quando ela vira tema (chip) dentro da seção */
+  temas?: Record<string, string>
 }
 
 /** As seções da Biblioteca, na ordem do feed. Cada categoria antiga entra em exatamente uma seção. */
@@ -32,13 +34,18 @@ export const SECOES: SecaoBib[] = [
   },
   {
     // só textos: esmaltes, fórmulas e testes ficam na Esmaltaria (Home), sem atalho repetido aqui
-    slug: 'esmaltes', span: 2, nome: 'Estudos de esmaltes', desc: 'Textos e anotações sobre esmaltes, acabamentos e técnicas de aplicação.',
-    cats: ['Esmaltes', 'Técnicas de aplicação'], capa: commons('Ceramics glaze crazing.jpg'), reserva: '/areas/esmaltes.jpg', credito: 'Wikimedia Commons',
+    slug: 'esmaltes', span: 2, nome: 'Estudos de esmaltes', desc: 'Estudos práticos com testes: método, cálculos e resultados de esmaltes.',
+    cats: ['Esmaltes'], capa: commons('Ceramics glaze crazing.jpg'), reserva: '/areas/esmaltes.jpg', credito: 'Wikimedia Commons',
     atalhos: [],
   },
   {
-    slug: 'tecnicas', span: 2, nome: 'Técnicas', desc: 'Processos de construção, modelagem, decoração e queima.',
-    cats: ['Técnicas de modelagem', 'Técnicas de decoração', 'Processos de queima', 'Forno', 'Curvas de temperatura', 'Defeitos cerâmicos'],
+    // pasta central dos protocolos e guias, organizada por tema (cada categoria vira um tema)
+    slug: 'tecnicas', span: 2, nome: 'Técnicas', desc: 'Guias e protocolos por tema: aplicação e reserva, decoração, modelagem e queima.',
+    cats: ['Técnicas de aplicação', 'Técnicas de decoração', 'Técnicas de modelagem', 'Processos de queima', 'Curvas de temperatura', 'Forno', 'Defeitos cerâmicos'],
+    temas: {
+      'Técnicas de aplicação': 'Aplicação e reserva', 'Técnicas de decoração': 'Decoração', 'Técnicas de modelagem': 'Modelagem',
+      'Processos de queima': 'Queima', 'Curvas de temperatura': 'Curvas de queima', 'Forno': 'Forno', 'Defeitos cerâmicos': 'Defeitos',
+    },
     capa: commons('Making pottery (Unsplash).jpg'), reserva: '/areas/caderno.jpg', credito: 'Unsplash · Wikimedia Commons',
     atalhos: [{ to: '/curvas', nome: 'Curvas de queima', desc: 'Programações do forno' }],
   },
