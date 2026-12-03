@@ -4,7 +4,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import { db, novo, type Conteudo } from '../../db/schema'
 import { CATEGORIAS_BIB, FORMATOS } from '../../lib/biblioteca'
-import { Campo, Escolha, Tags, Texto } from '../../ui/form'
+import { Campo, Escolha, Fotos, Tags, Texto } from '../../ui/form'
 import { TextoRico } from '../../ui/rich'
 import { Arquivos } from '../../ui/arquivos'
 import { useToast } from '../../ui/toast'
@@ -37,6 +37,7 @@ export default function ConteudoForm() {
         <Campo label="Autor ou fonte"><Texto value={c.autor} onChange={set('autor')} /></Campo>
         <Campo label="Formato" wide><Escolha value={c.formato} onChange={set('formato')} opcoes={FORMATOS} /></Campo>
         <Campo label="Link externo" wide><Texto value={c.url} onChange={set('url')} type="url" placeholder="https://" /></Campo>
+        <Campo label="Fotos (a primeira vira a miniatura)" wide><Fotos value={c.fotos ?? []} onChange={set('fotos')} /></Campo>
         <Campo label="Texto" wide><TextoRico value={c.corpo ?? ''} onChange={set('corpo')} placeholder="Escreva, cole trechos, organize o que aprendeu…" /></Campo>
         <Campo label="Arquivos (PDF, imagens, documentos)" wide><Arquivos value={c.arquivos} onChange={set('arquivos')} /></Campo>
         <Campo label="Tags" wide><Tags value={c.tags} onChange={set('tags')} /></Campo>

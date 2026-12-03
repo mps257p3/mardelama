@@ -342,6 +342,8 @@ export interface Conteudo extends Base {
   corpo?: string
   url?: string
   arquivos: string[]
+  /** Fotos do guia; a primeira é a miniatura da lista. */
+  fotos?: string[]
   autor?: string
   tags: string[]
 }

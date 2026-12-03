@@ -2,18 +2,29 @@ import { Voltar } from '../../ui/Voltar'
 import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowUpRight, BookOpen, FileText, Heart, Link2, Plus, Search, Video } from 'lucide-react'
+import { ArrowUpRight, BookOpen, FileText, Heart, ImagePlus, Link2, Plus, Search, Video } from 'lucide-react'
 import { db } from '../../db/schema'
 import { secaoDaCategoria, secaoPorSlug, type SecaoBib } from '../../lib/biblioteca'
 import { normaliza, textoBusca } from '../../lib/filtros'
 import { Foto } from '../../ui/form'
-import { CapaImg } from './Biblioteca'
+import { CapaImg, LinhaCapa } from './Biblioteca'
+import { Sheet } from '../../ui/Sheet'
 
 const ICONE = { texto: BookOpen, link: Link2, arquivo: FileText, livro: BookOpen, artigo: FileText, video: Video }
+/** Primeira imagem dentro do texto do guia (reserva quando não há foto própria). */
+const imgDoCorpo = (h?: string) => /<img[^>]+src="([^"]+)"/.exec(h ?? '')?.[1]
+
+/** Miniatura da lista: a primeira foto do guia; senão, a primeira imagem do texto; senão, o ícone do formato. */
+function MiniConteudo({ fotos, corpo, I }: { fotos?: string[]; corpo?: string; I: typeof BookOpen }) {
+  const img = imgDoCorpo(corpo)
+  return <div className="mini">{fotos?.[0] ? <Foto id={fotos[0]} /> : img ? <img src={img} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <I size={20} strokeWidth={1.2} />}</div>
+}
+
 export const semHtml = (h?: string) => (h ?? '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
 
 /** Cabeçalho fotográfico de uma seção da Biblioteca. */
 export function HeroSecao({ s, children }: { s: SecaoBib; children?: React.ReactNode }) {
+  const [trocar, setTrocar] = useState(false)
   return (
     <>
       <Voltar to="/biblioteca">Biblioteca</Voltar>
@@ -21,7 +32,13 @@ export function HeroSecao({ s, children }: { s: SecaoBib; children?: React.React
         <CapaImg s={s} />
         <span className="bib-veu" />
         <figcaption><h1>{s.nome}</h1><p>{s.desc}</p></figcaption>
+        <button className="editar" aria-label={`Trocar a foto de capa de ${s.nome}`} onClick={() => setTrocar(true)}><ImagePlus size={14} strokeWidth={1.5} /></button>
       </figure>
+      {trocar && <Sheet onClose={() => setTrocar(false)} label={`Capa de ${s.nome}`}>
+        <h3>Capa de {s.nome}</h3>
+        <p className="faint" style={{ fontSize: 13.5, margin: '6px 0 14px' }}>É a mesma foto do card na Biblioteca: trocar aqui troca lá também.</p>
+        <LinhaCapa s={s} />
+      </Sheet>}
       {children}
     </>
   )
@@ -78,7 +95,7 @@ export default function SecaoBiblioteca({ slug: slugFixo }: { slug?: string }) {
       <div className="lista">
         {lista.map((c) => { const I = ICONE[c.formato] ?? BookOpen; return (
           <Link key={c.id} to={`/biblioteca/${c.id}`}>
-            <div className="mini"><I size={20} strokeWidth={1.2} /></div>
+            <MiniConteudo fotos={c.fotos} corpo={c.corpo} I={I} />
             <div><div className="t">{c.titulo}</div><div className="s">{[s.temas?.[c.categoria] ?? c.categoria, c.autor].filter(Boolean).join(' · ')}</div>
               {c.corpo && <div className="s" style={{ marginTop: 4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{semHtml(c.corpo).slice(0, 220)}</div>}</div>
             <div className="r">{c.favorito ? <Heart size={13} fill="currentColor" /> : c.arquivos.length ? `${c.arquivos.length} arq.` : ''}</div>

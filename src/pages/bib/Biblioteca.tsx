@@ -99,7 +99,7 @@ export default function Biblioteca() {
   )
 }
 
-function LinhaCapa({ s }: { s: SecaoBib }) {
+export function LinhaCapa({ s }: { s: SecaoBib }) {
   const { propria, src, recorte } = useCapa(s)
   const chave = `bib.capa.${s.slug}`
   const ref = useRef<HTMLInputElement>(null)
