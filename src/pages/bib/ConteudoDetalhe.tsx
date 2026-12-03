@@ -7,6 +7,7 @@ import { alternarFavorito, excluir } from '../../db/hooks'
 import { Prosa } from '../../ui/rich'
 import { ArquivoLink } from '../../ui/arquivos'
 import { Relacoes } from '../../ui/Relacoes'
+import { Fotos } from '../../ui/form'
 import { secaoDaCategoria } from '../../lib/biblioteca'
 
 export default function ConteudoDetalhe() {
@@ -28,6 +29,9 @@ export default function ConteudoDetalhe() {
             <button className="btn sm" onClick={() => alternarFavorito('conteudos', c.id, c.favorito)}><Heart size={14} fill={c.favorito ? 'currentColor' : 'none'} />{c.favorito ? 'Favorito' : 'Favoritar'}</button>
             {c.url && <a className="btn sm" href={c.url} target="_blank" rel="noreferrer"><ExternalLink size={14} />Abrir link</a>}
             <button className="btn sm ghost" onClick={async () => { if (confirm('Excluir este conteúdo?')) { await excluir('conteudos', c.id); nav('/biblioteca') } }}><Trash2 size={14} />Excluir</button>
+          </div>
+          <div style={{ marginBottom: 24 }}>
+            <Fotos value={c.fotos ?? []} onChange={(fotos) => db.conteudos.update(c.id, { fotos, atualizadoEm: Date.now() })} />
           </div>
           {c.corpo && <Prosa html={c.corpo} />}
           {c.arquivos.length > 0 && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 20 }}>{c.arquivos.map((a) => <ArquivoLink key={a} id={a} />)}</div>}
