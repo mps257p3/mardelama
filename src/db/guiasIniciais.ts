@@ -121,7 +121,61 @@ const pontilhamento = [
   '<blockquote>Origem: imagens fornecidas pelo usuário, usadas só como referência de pesquisa. Protocolo experimental: materiais e temperaturas da peça original não foram confirmados.</blockquote>',
 ].join('\n')
 
+export const GUIA_PARAFINA = 'bib-guia-emulsao-parafina'
+
+const tabela = (cab: string[], linhas: string[][]) =>
+  `<table><thead><tr>${cab.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>` +
+  linhas.map((l) => `<tr>${l.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('') + '</tbody></table>'
+const parafina = [
+  '<p><strong>Alternativa experimental ao Mayco AC-302 Wax Resist para cerâmica.</strong></p>',
+  '<p>Caderno de ateliê: materiais e superfícies<br>Família: técnicas de reserva (wax resist)<br>Aplicação: sobre biscoito, antes do esmalte<br>Efeito: áreas e grafismos sem esmalte.</p>',
+  '<h3>O que é e como funciona</h3>',
+  '<p>É uma dispersão de pequenas partículas de parafina em água, estabilizada por emulsificantes. Após a aplicação, a água evapora e a cera forma uma barreira hidrofóbica que dificulta a deposição de esmaltes aquosos. Na queima, a matéria orgânica se decompõe e é eliminada, desde que haja condições adequadas de ventilação e combustão.</p>',
+  '<h3>Relação com o Mayco AC-302</h3>',
+  '<p>O rótulo do AC-302 descreve um revestimento protetor à base de cera, aplicado para impedir a aderência de cor em áreas selecionadas e removido durante a queima. A emulsão de parafina pode reproduzir esse princípio funcional, mas não há confirmação de que a cera, os aditivos ou as proporções sejam os mesmos da Mayco.</p>',
+  tabela(['Aspecto', 'Mayco AC-302', 'Emulsão genérica'], [
+    ['Aplicação', 'Pronta para uso', 'A frio; pode exigir ajuste'],
+    ['Repelência', 'Produto destinado à cerâmica', 'Depende da composição e do filme'],
+    ['Grafismos', 'Uso previsto no rótulo', 'Exige teste de precisão'],
+    ['Queima', 'Remoção por queima', 'Exige teste de resíduos e ventilação'],
+  ]),
+  '<h3>O que comprar</h3>',
+  '<p>Procure por “emulsão aquosa de parafina”, preferencialmente com 40–50% de sólidos como ponto de partida. Solicite ficha técnica e FDS, composição geral, teor de sólidos e indicação de resíduos/cinzas. Evite silicone, pigmentos, cargas minerais e produtos com aditivos desconhecidos. Não confunda com parafina líquida (óleo mineral).</p>',
+  '<h3>Três amostras de 100 g</h3>',
+  tabela(['Amostra', 'Emulsão', 'Água destilada'], [
+    ['A · original', '100 g', '0 g'],
+    ['B · diluição leve', '90 g', '10 g'],
+    ['C · diluição maior', '80 g', '20 g'],
+  ]),
+  '<p>Misture suavemente em recipientes limpos e identificados. Não aqueça nem adicione detergente. Prepare pequenas quantidades; a diluição pode comprometer a estabilidade e a conservação. Siga as instruções do fornecedor.</p>',
+  '<h3>Passo a passo</h3>',
+  '<ol>',
+  '<li>Prepare placas de biscoito da mesma massa, limpas e secas. Reserve uma área sem cera como controle.</li>',
+  '<li>Aplique cada amostra com pincel exclusivo, em linhas finas e áreas preenchidas. Deixe secar completamente.</li>',
+  '<li>Aplique o mesmo esmalte aquoso em todas as placas. Remova cuidadosamente as gotas que permanecerem sobre a cera.</li>',
+  '<li>Deixe uma margem de segurança sem esmalte junto à base. A cera não impede que o esmalte escorra durante a queima.</li>',
+  '<li>Queime conforme a curva adequada à massa e ao esmalte, com exaustão para o exterior e seguindo as orientações do fabricante do forno.</li>',
+  '</ol>',
+  '<h3>Avaliação para alta temperatura</h3>',
+  '<p>Para queimas de 1200–1260 °C, use placas pequenas e proteção refratária adequada. Compare nitidez das bordas, repelência, facilidade de aplicação, resíduos, manchas e defeitos no esmalte. Escolha a menor diluição que ofereça boa aplicação e cobertura. Não use em peças utilitárias sem validar o processo e a segurança do esmalte final.</p>',
+  '<h3>Cuidados e limites</h3>',
+  ul(['Não fabrique a emulsão aquecendo parafina com água em casa: há risco de queimaduras e incêndio. Prefira adquirir a dispersão pronta.', 'Não descarte sobras na pia; siga a FDS.', 'A cera não é um revestimento permanente.', 'Em caso de falha na aplicação, não conte com lavagem simples para removê-la do biscoito.']),
+  '<blockquote>Base da comparação: rótulo Mayco AC-302 Wax Resist da imagem fornecida e princípios gerais de emulsões de cera. A formulação comercial não foi verificada; as proporções acima são propostas de ensaio, não uma receita validada.</blockquote>',
+].join('\n')
+
 export async function semearGuias() {
+  if (!(await db.ajustes.get('seed-guia-parafina-v1'))) {
+    if (!(await db.conteudos.get(GUIA_PARAFINA))) {
+      const t = Date.UTC(2026, 11, 3, 2)
+      await db.conteudos.add({
+        id: GUIA_PARAFINA, criadoEm: t, atualizadoEm: t, excluido: 0, favorito: 0,
+        titulo: 'Emulsão aquosa de parafina', categoria: 'Técnicas de aplicação', formato: 'texto', corpo: parafina, arquivos: [],
+        autor: 'Protocolo experimental · alternativa ao Mayco AC-302',
+        tags: ['parafina', 'cera', 'wax resist', 'reserva', 'AC-302', 'Mayco', 'esmalte'],
+      })
+    }
+    await db.ajustes.put({ chave: 'seed-guia-parafina-v1', valor: true })
+  }
   if (!(await db.ajustes.get('seed-guia-pontilhamento-v1'))) {
     if (!(await db.conteudos.get(GUIA_PONTILHAMENTO))) {
       const t = Date.UTC(2026, 11, 2, 13)
