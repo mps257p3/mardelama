@@ -46,6 +46,7 @@ const SECOES_FIM: { t: string; itens: React.ReactNode[] }[] = [
     'É o teste de laboratório que mede quanto metal (como chumbo, cádmio e bário) sai do esmalte em contato com alimento ácido.',
     'O teste do limão ou do vinagre em casa só mostra mudanças visíveis na superfície. Se a placa não muda, isso não prova que o esmalte é seguro.',
     'Só o teste de lixiviação em laboratório libera um esmalte para louça.',
+    <>Para fazer a triagem caseira do jeito certo, com controle e ficha de registro: <Link to="/biblioteca/bib-guia-teste-lixiviacao">Teste caseiro de lixiviação</Link>.</>,
   ] },
   { t: 'Combinações de esmaltes', itens: [
     'A declaração do fabricante vale para o esmalte usado sozinho, como ele orienta.',

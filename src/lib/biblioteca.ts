@@ -1,4 +1,4 @@
-export const CATEGORIAS_BIB = ['Forno', 'Técnicas de modelagem', 'Esmaltes', 'Química cerâmica', 'Tipos de argila', 'Técnicas de decoração', 'Processos de queima', 'Curvas de temperatura', 'Defeitos cerâmicos', 'Segurança no ateliê', 'Conservação e armazenamento', 'Técnicas de aplicação', 'História da arte', 'Artistas', 'Raku', 'Livros', 'Artigos', 'Vídeos', 'Documentos PDF'] as const
+export const CATEGORIAS_BIB = ['Forno', 'Técnicas de modelagem', 'Esmaltes', 'Química cerâmica', 'Tipos de argila', 'Técnicas de decoração', 'Processos de queima', 'Curvas de temperatura', 'Defeitos cerâmicos', 'Segurança no ateliê', 'Conservação e armazenamento', 'Técnicas de aplicação', 'Testes de esmalte', 'História da arte', 'Artistas', 'Raku', 'Livros', 'Artigos', 'Vídeos', 'Documentos PDF'] as const
 export const FORMATOS = [
   { v: 'texto', l: 'Texto próprio' }, { v: 'link', l: 'Link' }, { v: 'arquivo', l: 'Arquivo / PDF' },
   { v: 'livro', l: 'Livro' }, { v: 'artigo', l: 'Artigo' }, { v: 'video', l: 'Vídeo' },
@@ -40,11 +40,11 @@ export const SECOES: SecaoBib[] = [
   },
   {
     // pasta central dos protocolos e guias, organizada por tema (cada categoria vira um tema)
-    slug: 'tecnicas', span: 2, nome: 'Técnicas', desc: 'Guias e protocolos por tema: aplicação e reserva, decoração, modelagem e queima.',
-    cats: ['Técnicas de aplicação', 'Técnicas de decoração', 'Técnicas de modelagem', 'Processos de queima', 'Curvas de temperatura', 'Forno', 'Defeitos cerâmicos'],
+    slug: 'tecnicas', span: 2, nome: 'Técnicas', desc: 'Guias e protocolos por tema: aplicação e reserva, decoração, modelagem, queima e testes de esmalte.',
+    cats: ['Técnicas de aplicação', 'Técnicas de decoração', 'Técnicas de modelagem', 'Processos de queima', 'Curvas de temperatura', 'Forno', 'Defeitos cerâmicos', 'Testes de esmalte'],
     temas: {
       'Técnicas de aplicação': 'Aplicação e reserva', 'Técnicas de decoração': 'Decoração', 'Técnicas de modelagem': 'Modelagem',
-      'Processos de queima': 'Queima', 'Curvas de temperatura': 'Curvas de queima', 'Forno': 'Forno', 'Defeitos cerâmicos': 'Defeitos',
+      'Processos de queima': 'Queima', 'Curvas de temperatura': 'Curvas de queima', 'Forno': 'Forno', 'Defeitos cerâmicos': 'Defeitos', 'Testes de esmalte': 'Testes de esmalte',
     },
     capa: commons('Making pottery (Unsplash).jpg'), reserva: '/areas/caderno.jpg', credito: 'Unsplash · Wikimedia Commons',
     atalhos: [{ to: '/curvas', nome: 'Curvas de queima', desc: 'Programações do forno' }],
