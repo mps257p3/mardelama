@@ -54,7 +54,7 @@ export default function SecaoBiblioteca({ slug: slugFixo }: { slug?: string }) {
   const [cat, setCat] = useState<string>()
   const [fav, setFav] = useState(false)
   const itens = useLiveQuery(async () => (await db.conteudos.orderBy('atualizadoEm').reverse().toArray()).filter((x) => !x.excluido && secaoDaCategoria(x.categoria).slug === s.slug), [s.slug])
-  const cats = useMemo(() => { const m = new Map<string, number>(); (itens ?? []).forEach((c) => m.set(c.categoria, (m.get(c.categoria) ?? 0) + 1)); return [...m.entries()] }, [itens])
+  const cats = useMemo(() => { const m = new Map<string, number>(); (itens ?? []).forEach((c) => m.set(c.categoria, (m.get(c.categoria) ?? 0) + 1)); const ordem = (c: string) => { const i = s.cats.indexOf(c); return i < 0 ? 99 : i }; return [...m.entries()].sort((a, b) => ordem(a[0]) - ordem(b[0])) }, [itens, s.cats])
   const lista = useMemo(() => (itens ?? []).filter((c) => (!cat || c.categoria === cat) && (!fav || c.favorito) &&
     (!q || textoBusca(c.titulo, c.autor, c.tags, semHtml(c.corpo), c.url).includes(normaliza(q)))), [itens, q, cat, fav])
   const catNova = cat ?? s.cats[0]
@@ -73,13 +73,13 @@ export default function SecaoBiblioteca({ slug: slugFixo }: { slug?: string }) {
       </div>}
       {cats.length > 1 && <div className="chips" style={{ marginBottom: 12 }}>
         <button className={'chip' + (!cat ? ' on' : '')} onClick={() => setCat(undefined)}>Tudo</button>
-        {cats.map(([c, n]) => <button key={c} className={'chip' + (cat === c ? ' on' : '')} onClick={() => setCat(cat === c ? undefined : c)}>{c}<span style={{ opacity: .6 }}>{n}</span></button>)}
+        {cats.map(([c, n]) => <button key={c} className={'chip' + (cat === c ? ' on' : '')} onClick={() => setCat(cat === c ? undefined : c)}>{s.temas?.[c] ?? c}<span style={{ opacity: .6 }}>{n}</span></button>)}
       </div>}
       <div className="lista">
         {lista.map((c) => { const I = ICONE[c.formato] ?? BookOpen; return (
           <Link key={c.id} to={`/biblioteca/${c.id}`}>
             <div className="mini"><I size={20} strokeWidth={1.2} /></div>
-            <div><div className="t">{c.titulo}</div><div className="s">{[c.categoria, c.autor].filter(Boolean).join(' · ')}</div>
+            <div><div className="t">{c.titulo}</div><div className="s">{[s.temas?.[c.categoria] ?? c.categoria, c.autor].filter(Boolean).join(' · ')}</div>
               {c.corpo && <div className="s" style={{ marginTop: 4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{semHtml(c.corpo).slice(0, 220)}</div>}</div>
             <div className="r">{c.favorito ? <Heart size={13} fill="currentColor" /> : c.arquivos.length ? `${c.arquivos.length} arq.` : ''}</div>
           </Link>) })}
