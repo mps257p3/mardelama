@@ -36,7 +36,7 @@ const corpo = `
 <li>Vá sempre aos poucos e espere entre uma rodada e outra.</li>
 <li>Confira o ponto de novo antes de cada uso: depois de dias parado, o esmalte pode mudar.</li>
 <li>Para o mesmo efeito há também o sal de Epsom (sulfato de magnésio): dissolva em um pouco de água quente até não dissolver mais e junte a solução de colher de chá em colher de chá.</li>
-<li>Isto não tem nada a ver com o teste do vinagre na peça queimada, que serve para ver se a superfície resiste a comida ácida (ver Glossário › Teste do vinagre).</li>
+<li>Isto não tem nada a ver com o teste do vinagre na peça queimada, que serve para ver se a superfície resiste a comida ácida (ver Técnicas › Testes de esmalte › "Teste caseiro de lixiviação").</li>
 </ul>
 `.trim()
 
@@ -163,7 +163,62 @@ const parafina = [
   '<blockquote>Base da comparação: rótulo Mayco AC-302 Wax Resist da imagem fornecida e princípios gerais de emulsões de cera. A formulação comercial não foi verificada; as proporções acima são propostas de ensaio, não uma receita validada.</blockquote>',
 ].join('\n')
 
+export const GUIA_LIXIVIACAO = 'bib-guia-teste-lixiviacao'
+
+const lixiviacao = [
+  '<p><strong>Triagem visual da resistência química de esmaltes após a queima.</strong></p>',
+  '<blockquote><strong>Atenção:</strong> este procedimento é impreciso, não quantifica a migração de substâncias e não certifica segurança alimentar. Um esmalte sem alterações visíveis ainda pode liberar metais ou outros elementos.</blockquote>',
+  '<h3>1. Materiais</h3>',
+  ul([
+    'Duas amostras equivalentes de cerâmica esmaltada e queimada (ou uma amostra com área de controle).',
+    'Vinagre branco de acidez declarada, preferencialmente 4–5%, ou limão fresco.',
+    'Recipiente de vidro, filme para cobertura, água, pano macio e câmera.',
+    'Etiqueta, relógio e luvas para manusear amostras de composição desconhecida.',
+  ]),
+  '<h3>2. Procedimento com vinagre</h3>',
+  '<ol>',
+  '<li>Lave, enxágue e seque as amostras. Fotografe sob luz uniforme e identifique a área de controle, que ficará sem ácido.</li>',
+  '<li>Mergulhe parcialmente a amostra no vinagre, mantendo uma região comparável fora do líquido, ou use uma segunda amostra como controle.</li>',
+  '<li>Cubra o recipiente para reduzir a evaporação. Deixe por 24 horas à temperatura ambiente, sem aquecer. Registre a acidez indicada no rótulo e a temperatura, se possível.</li>',
+  '<li>Descarte o líquido sem reutilizá-lo para alimentação. Enxágue a amostra, seque e compare com o controle sob a mesma iluminação. Fotografe novamente.</li>',
+  '</ol>',
+  '<h3>3. Alternativa com limão</h3>',
+  '<p>Coloque a face cortada de meio limão em contato com uma área esmaltada por 24 horas, protegendo contra ressecamento. Enxágue, seque e compare. A acidez e o contato são menos controláveis; prefira vinagre para comparar séries de testes.</p>',
+  '<h3>4. Sinais de ataque químico</h3>',
+  '<p>Observe perda de brilho, alteração de cor, manchas persistentes, opacificação, aspereza ou deterioração superficial. Use iluminação lateral para evidenciar diferenças de brilho e textura.</p>',
+  tabela(['Resultado', 'O que significa'], [
+    ['Com alteração', 'Há indício de baixa resistência química nas condições testadas. Não destine a superfície ao contato alimentar sem avaliação técnica.'],
+    ['Sem alteração', 'Nenhum ataque visível foi detectado. O resultado é inconclusivo quanto à segurança alimentar.'],
+  ]),
+  '<h3>5. Por que o teste é impreciso?</h3>',
+  '<p>A acidez, temperatura, tempo, área de contato e composição do esmalte influenciam o resultado. A avaliação visual é subjetiva e não detecta migração invisível. Diferentes massas, espessuras, sobreposições e ciclos de queima podem produzir resultados distintos. Mesmo uma queima a 1250 °C não garante estabilidade química.</p>',
+  '<h3>6. Quando recorrer ao laboratório</h3>',
+  '<p>Para peças destinadas a alimentos e bebidas, procure laboratório competente para ensaios de migração conforme a regulamentação aplicável. Ensaios padronizados de chumbo e cádmio frequentemente empregam ácido acético a 4% por 24 horas, com condições controladas e análise instrumental. Outros elementos podem exigir ensaios específicos. O teste doméstico não substitui esses procedimentos.</p>',
+  '<h3>7. Ficha de registro</h3>',
+  tabela(['Campo', 'Anotação'], [
+    ['Esmalte / lote', ''],
+    ['Massa / temperatura / cone', ''],
+    ['Ácido / acidez / temperatura', ''],
+    ['Início / fim do contato', ''],
+    ['Alterações observadas', ''],
+    ['Fotos antes e depois / identificação', ''],
+  ]),
+  '<p>Dica: para guardar o resultado de cada esmalte, copie esta ficha nas notas do teste ou da receita na Esmaltaria.</p>',
+].join('\n')
+
 export async function semearGuias() {
+  if (!(await db.ajustes.get('seed-guia-lixiviacao-v1'))) {
+    if (!(await db.conteudos.get(GUIA_LIXIVIACAO))) {
+      const t = Date.UTC(2026, 11, 3, 17)
+      await db.conteudos.add({
+        id: GUIA_LIXIVIACAO, criadoEm: t, atualizadoEm: t, excluido: 0, favorito: 0,
+        titulo: 'Teste caseiro de lixiviação', categoria: 'Testes de esmalte', formato: 'texto', corpo: lixiviacao, arquivos: [],
+        autor: 'Guia de ateliê · protocolo doméstico de triagem',
+        tags: ['lixiviação', 'teste do vinagre', 'teste do limão', 'segurança alimentar', 'louça', 'esmalte', 'chumbo', 'cádmio'],
+      })
+    }
+    await db.ajustes.put({ chave: 'seed-guia-lixiviacao-v1', valor: true })
+  }
   if (!(await db.ajustes.get('seed-guia-parafina-v1'))) {
     if (!(await db.conteudos.get(GUIA_PARAFINA))) {
       const t = Date.UTC(2026, 11, 3, 2)

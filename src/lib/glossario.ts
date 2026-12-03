@@ -105,6 +105,7 @@ export const GLOSSARIO: Termo[] = [
       'Pingue vinagre branco ou ponha uma rodela de limão numa parte da placa queimada, cubra e deixe 24 a 48 horas.',
       'Lave e compare com uma parte que não teve contato. Se a cor mudar, o brilho cair ou ficar uma mancha esbranquiçada, o esmalte não serve para louça.',
       'Os esmaltes que mais costumam mudar no teste são os com muito cobre, manganês ou excesso de fundente.',
+      'Passo a passo completo, com ficha de registro: Biblioteca › Técnicas › Testes de esmalte › "Teste caseiro de lixiviação".',
     ] },
 
   // Esmaltes (gerais)
