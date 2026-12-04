@@ -42,6 +42,13 @@ export const ILUSTRACOES: Ilustracao[] = [
     legenda: 'Teste do limão: rodela sobre uma placa de esmalte com cobre, deixada por 24 horas.' },
   { id: 'bib-guia-teste-lixiviacao', src: DF + 'pictures/3va8q49npi.jpeg', fonte: dfPag('test/70'), antes: '<h3>5. Por que o teste é impreciso?</h3>',
     legenda: 'Dois esmaltes pretos depois do vinagre e do limão: o de cima não mudou; no de baixo, a área atacada perdeu brilho.' },
+  // proteção das placas refratárias
+  { id: 'bib-guia-protecao-placas-refratarias', src: DF + 'pictures/2sae2zirz2.jpg', fonte: dfPag('picture/2082'), antes: '<h3>Engobe de muratura e kiln wash</h3>',
+    legenda: 'Placa de teste cujo esmalte escorreu até a prateleira: como ela tinha kiln wash, a camada de sacrifício saiu junto e a prateleira ficou inteira.' },
+  { id: 'bib-guia-protecao-placas-refratarias', src: DF + 'pictures/4vempjyknw.jpg', fonte: dfPag('picture/2073'), antes: '<h3>4. Kiln wash preparado no ateliê</h3>',
+    legenda: 'Inspeção a cada queima: à esquerda, kiln wash uniforme; à direita, rachado e descascando. As áreas soltas saem antes de retocar.' },
+  { id: 'bib-guia-protecao-placas-refratarias', src: DF + 'pictures/zxx8hwkkbg.jpg', fonte: dfPag('picture/2068'), antes: '<h3>8. Limpeza e segurança</h3>',
+    legenda: 'Kiln wash descascando numa placa de carbeto de silício: os flocos soltos podem grudar no pé das peças. Confirme com o fabricante se a sua placa aceita revestimento.' },
   // aplicação
   { id: 'bib-aplicacao', src: DF + 'pictures/zrfqtten1e.jpg', fonte: dfPag('picture/2126'), antes: '<p>Registrar em cada teste',
     legenda: 'Esmalte de pincel em potes e esmalte de imersão no balde: o mesmo esmalte pode ser preparado para cada jeito de aplicar.' },
@@ -81,7 +88,7 @@ export function comIlustracoes(id: string, corpo: string) {
 
 /** Aplica nos guias já guardados no aparelho (sem mudar a data, para não mexer na ordem das listas). */
 export async function ilustrarTecnicas() {
-  const chave = 'fix-ilustracoes-tecnicas-v2'
+  const chave = 'fix-ilustracoes-tecnicas-v3'
   if (await db.ajustes.get(chave)) return
   for (const id of new Set(ILUSTRACOES.map((i) => i.id))) {
     const c = await db.conteudos.get(id)

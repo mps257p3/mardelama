@@ -172,7 +172,12 @@ export const GLOSSARIO: Termo[] = [
   { id: 'furos', termo: 'Furos (pinholes)', cat: 'Defeitos', chaves: ['pinholes', 'pinhole'],
     def: 'Pequenos furos no esmalte causados por gases que saem da massa ou do esmalte e não se fecham. Patamar e resfriamento lento ajudam.' },
   { id: 'escorrimento', termo: 'Escorrimento', cat: 'Defeitos', chaves: ['escorrido', 'escorridos', 'escorrimento'],
-    def: 'Esmalte que desce e cola na placa do forno. Vem de camada grossa ou de esmalte fluido demais para a temperatura.' },
+    def: 'Esmalte que desce e cola na placa do forno. Vem de camada grossa ou de esmalte fluido demais para a temperatura.', ver: ['kiln-wash'],
+    exemplos: [
+      'Deixe o pé limpo e uma faixa de 5 a 10 mm sem esmalte; aumente se o teste mostrar que o esmalte corre.',
+      'Esmalte novo ou sobreposição: faça antes um teste vertical e queime a peça sobre uma base coletora (kiln cookie).',
+      'Como proteger as prateleiras: Biblioteca › Técnicas › Forno › "Proteção das placas refratárias".',
+    ] },
   { id: 'lascamento', termo: 'Lascamento (shivering)', cat: 'Defeitos', ver: ['craquelado'],
     def: 'O esmalte se solta em lascas, sobretudo nas bordas, por estar comprimido demais em relação à massa. É o oposto do craquelado.' },
   { id: 'trinca', termo: 'Trincas de secagem', cat: 'Defeitos', ver: ['retracao-argila'],
@@ -235,6 +240,14 @@ export const GLOSSARIO: Termo[] = [
     def: 'Sal ou carbonato de sódio jogado no forno em alta temperatura vaporiza e reage com a sílica da argila, formando um vidrado com textura de casca de laranja.' },
   { id: 'saggar', termo: 'Saggar', cat: 'Queima e fornos', chaves: ['saggar'],
     def: 'Caixa refratária que protege a peça dentro do forno. Na queima em saggar, coloca-se material combustível e sais junto com a peça para criar marcas de fumaça e cor.' },
+  { id: 'kiln-wash', termo: 'Kiln wash (engobe de muratura)', original: 'kiln wash', cat: 'Queima e fornos', chaves: ['kiln wash', 'engobe de muratura'], ver: ['escorrimento'],
+    def: 'Camada refratária de sacrifício pintada na face de cima das placas do forno, para o esmalte que escorrer grudar nela e não na placa. No Brasil é vendido como engobe de muratura para placas e mobiliário de forno. Não é o mesmo que argamassa ou cimento refratário.',
+    exemplos: [
+      'Duas a três demãos finas com pincel, só na face de cima e com margem nas bordas. Nunca na face de baixo, nas resistências ou nas paredes.',
+      'Inspecione a cada queima: raspe as áreas soltas antes de retocar e evite camada grossa, que descasca e gruda nas peças.',
+      'Não segura uma poça grande de esmalte. Para esmalte muito fluido, use também uma base coletora (kiln cookie).',
+      'Passo a passo, receita experimental e checklist: Biblioteca › Técnicas › Forno › "Proteção das placas refratárias".',
+    ] },
   { id: 'biscoito', termo: 'Biscoito (sinterização)', cat: 'Queima e fornos', chaves: ['biscoito'],
     def: 'Primeira queima, em temperatura mais baixa, que deixa a peça resistente e ainda porosa para receber esmalte.' },
 
