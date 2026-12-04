@@ -55,7 +55,7 @@ export function TrazerPecas({ serie, onClose }: { serie: Serie; onClose: () => v
               const outras = seriesDa(p).filter((x) => x !== serie.id).map((x) => series.get(x)).filter(Boolean)
               return (
                 <button key={p.id} type="button" className={'trazer-item' + (on ? ' on' : '')} aria-pressed={on} onClick={() => alternar(p.id)}>
-                  <span className="ph">{p.fotos[0] ? <Foto id={p.fotos[0]} /> : <span className="obra-sem"><span>Sem foto</span></span>}{on && <span className="marca"><Check size={16} strokeWidth={3} /></span>}</span>
+                  <span className="ph">{p.fotos[0] ? <Foto id={p.fotos[0]} tam="p" /> : <span className="obra-sem"><span>Sem foto</span></span>}{on && <span className="marca"><Check size={16} strokeWidth={3} /></span>}</span>
                   <span className="t">{p.titulo || 'Sem título'}</span>
                   <span className="s">{[p.ano, outras.length ? `também em ${outras.map((n) => `“${n}”`).join(', ')}` : ''].filter(Boolean).join(' · ')}</span>
                 </button>

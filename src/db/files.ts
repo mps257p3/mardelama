@@ -1,57 +1,67 @@
 import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, novo, type Tipo } from './schema'
-
-/** Reduz fotos grandes antes de guardar (mantém qualidade para tela, economiza espaço e sincronização). */
-async function reduzir(file: File, max = 2200): Promise<Blob> {
-  if (!file.type.startsWith('image/') || file.type === 'image/gif' || file.type === 'image/svg+xml') return file
-  const bmp = await createImageBitmap(file)
-  const k = Math.min(1, max / Math.max(bmp.width, bmp.height))
-  if (k === 1 && file.size < 1.5e6) return file
-  const c = document.createElement('canvas')
-  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k)
-  c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height)
-  return await new Promise<Blob>((r) => c.toBlob((b) => r(b ?? file), 'image/jpeg', 0.86))
-}
+import { marcarUso, obterGrande, obterVariante, prepararFoto, redimensionar, type Tam } from './fotos'
 
 export async function salvarArquivo(file: File, dono?: { tipo: Tipo; id: string }) {
-  const blob = await reduzir(file)
+  const f = await prepararFoto(file)
+  if ('existente' in f && f.existente) return f.existente
+  const blob = f.blob!
   const a = novo({
-    nome: file.name, mime: blob.type || file.type, tamanho: blob.size, blob,
+    nome: file.name, mime: blob.type || file.type, tamanho: blob.size, blob, hash: f.hash,
     donoTipo: dono?.tipo, donoId: dono?.id,
   })
   await db.arquivos.add(a)
+  // original sem redução: espera aqui só até subir para a nuvem (pasta privada "originais")
+  if (f.guardarOriginal && blob !== file) await db.originais.put({ id: a.id, blob: file, nome: file.name, mime: file.type, criadoEm: Date.now() })
   return a.id
 }
 
 /** Miniatura leve (WebP, lado maior `max`) de um arquivo de imagem já guardado; a original fica intacta. */
 export async function criarMiniatura(arquivoId: string, dono?: { tipo: Tipo; id: string }, max = 720) {
   const a = await db.arquivos.get(arquivoId)
-  if (!a?.blob?.size || !a.mime.startsWith('image/')) return undefined
-  const bmp = await createImageBitmap(a.blob)
-  const k = Math.min(1, max / Math.max(bmp.width, bmp.height))
-  const c = document.createElement('canvas')
-  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k)
-  const ctx = c.getContext('2d')!
-  ctx.imageSmoothingQuality = 'high'
-  ctx.drawImage(bmp, 0, 0, c.width, c.height)
-  const blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/webp', 0.82))
+  if (!a || !a.mime.startsWith('image/')) return undefined
+  const fonte = await obterGrande(arquivoId)
+  if (!fonte) return undefined
+  const blob = await redimensionar(fonte, max, 0.82)
   if (!blob || blob.type !== 'image/webp') return undefined
   const m = novo({ nome: a.nome.replace(/\.[^.]+$/, '') + '-miniatura.webp', mime: 'image/webp', tamanho: blob.size, blob, donoTipo: dono?.tipo, donoId: dono?.id })
   await db.arquivos.add(m)
   return m.id
 }
 
-/** URL de objeto para exibir um arquivo guardado; libera a memória ao desmontar. */
-export function useArquivoUrl(id?: string) {
-  const arq = useLiveQuery(() => (id ? db.arquivos.get(id) : undefined), [id])
+/**
+ * URL para exibir um arquivo guardado, no tamanho certo: "p" (listas), "m" (páginas, padrão) ou "g" (tela cheia).
+ * Na tela cheia mostra primeiro a versão leve e troca pela grande quando ela chega. Libera a memória ao desmontar.
+ */
+export function useArquivoUrl(id?: string, tam: Tam = 'm') {
+  // acompanha o registro (a foto pode chegar depois, pela sincronização)
+  const sinal = useLiveQuery(async () => {
+    if (!id) return ''
+    const a = await db.arquivos.get(id)
+    return a ? `${a.atualizadoEm ?? 0}:${a.blob?.size ?? 0}:${a.fora ?? 0}` : '-'
+  }, [id])
   const [url, setUrl] = useState<string>()
   useEffect(() => {
-    if (!arq?.blob) { setUrl(undefined); return }
-    const u = URL.createObjectURL(arq.blob)
-    setUrl(u)
-    return () => URL.revokeObjectURL(u)
-  }, [arq])
+    if (!id || sinal === undefined || sinal === '-') { setUrl(undefined); return }
+    let vivo = true, u: string | undefined
+    const mostrar = (b?: Blob) => {
+      if (!vivo || !b?.size) return
+      const n = URL.createObjectURL(b)
+      if (u) URL.revokeObjectURL(u)
+      u = n; setUrl(n)
+    }
+    void (async () => {
+      if (tam === 'g') {
+        const leve = await db.variantes.get(id + ':m')
+        if (leve) mostrar(leve.blob)
+        mostrar(await obterGrande(id))
+        marcarUso(id)
+      } else mostrar(await obterVariante(id, tam))
+    })().catch(() => undefined)
+    // libera a anterior um pouco depois, para a troca não piscar
+    return () => { vivo = false; const x = u; if (x) setTimeout(() => URL.revokeObjectURL(x), 1500) }
+  }, [id, tam, sinal])
   return url
 }
 

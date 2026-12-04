@@ -233,9 +233,10 @@ async function executar(): Promise<ResultadoSync> {
     const novos = await db.arquivos.where('atualizadoEm').above(mk.enviado).toArray()
     let feitos = 0, primeiraFalhaEnvio = Infinity
     await emParalelo(novos, 4, async (a) => {
-      const { blob, ...meta } = a
+      // "fora" é só deste aparelho (a foto grande está na nuvem): não viaja, e a foto vazia daqui nunca sobe por cima da da nuvem
+      const { blob, fora: _fora, ...meta } = a
       try {
-        if (!a.excluido) { const { error } = await sb.storage.from(BUCKET).upload(`${user.id}/${a.id}`, blob, { upsert: true, contentType: a.mime }); if (error) throw error }
+        if (!a.excluido && blob?.size) { const { error } = await sb.storage.from(BUCKET).upload(`${user.id}/${a.id}`, blob, { upsert: true, contentType: a.mime }); if (error) throw error }
         const { error } = await sb.from('arquivos').upsert(linha(meta)); if (error) throw error
         enviados++; avisarProgresso(`Enviando fotos: ${++feitos} de ${novos.length}`)
       } catch (e) {
@@ -254,7 +255,7 @@ async function executar(): Promise<ResultadoSync> {
       await emParalelo(lista.map((r, i) => [r, i] as const), 6, async ([r, i]) => {
         const atual = await db.arquivos.get(r.id)
         if (!(atual && (atual.atualizadoEm ?? 0) >= r.atualizado_em)) {
-          let blob = atual?.blob
+          let blob = atual?.blob?.size ? atual.blob : undefined
           if (!blob && !r.excluido) {
             const d = await sb.storage.from(BUCKET).download(`${user.id}/${r.id}`).catch((e) => ({ data: null, error: e }))
             if (d.error || !d.data) { falhas[r.id] = (falhas[r.id] ?? 0) + 1; if (falhas[r.id] < 3) ok[i] = false; return }
@@ -278,6 +279,19 @@ async function executar(): Promise<ResultadoSync> {
     m.arquivos = { enviado: primeiraFalhaEnvio < Infinity ? primeiraFalhaEnvio - 1 : inicio, recebido: maxR }
   }
 
+  // 5. originais sem redução ("Preservar fotografias originais na nuvem"): só saem do aparelho depois de subir
+  {
+    const ids = (await db.originais.toCollection().primaryKeys()) as string[]
+    let n = 0
+    for (const id of ids) {
+      const o = await db.originais.get(id)
+      if (!o) continue
+      const { error } = await sb.storage.from(BUCKET).upload(`${user.id}/originais/${id}`, o.blob, { upsert: true, contentType: o.mime || undefined })
+      if (error) { pendentes.push('originais (tento de novo na próxima sincronização)'); break }
+      await db.originais.delete(id); avisarProgresso(`Guardando originais: ${++n} de ${ids.length}`)
+    }
+  }
+
   await definirAjuste('sync.marcas', m)
   const res: ResultadoSync = { enviados, recebidos, quando: Date.now(), pendentes }
   await definirAjuste('sync.ultimo', res)
@@ -290,7 +304,13 @@ export function iniciarSincronizacaoAutomatica() {
   const tentar = async () => {
     // ao trocar de app e voltar logo, não sincroniza de novo (no máximo uma vez por minuto)
     if (Date.now() - ultima < 60_000) return
-    if (navigator.onLine && (await usuario())) { ultima = Date.now(); sincronizar().catch((e) => console.warn('Sincronização:', e.message)) }
+    if (navigator.onLine && (await usuario())) {
+      ultima = Date.now()
+      sincronizar()
+        // depois de sincronizar, mantém o cache de fotos grandes dentro do limite (se o modo leve estiver ligado)
+        .then(() => import('./fotos').then((f) => f.manterLimite()))
+        .catch((e) => console.warn('Sincronização:', e.message))
+    }
   }
   tentar()
   window.addEventListener('online', tentar)

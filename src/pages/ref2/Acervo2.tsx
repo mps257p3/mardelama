@@ -167,7 +167,7 @@ function ImagemTile({ r }: { r: Referencia }) {
   const url = useArquivoUrl(id && arq ? id : undefined)
   const [estado, setEstado] = useState<'carregando' | 'ok' | 'erro'>('carregando')
   const [externa, setExterna] = useState(false)
-  const semArquivo = !!id && (arq === null || (arq && !arq.blob?.size))
+  const semArquivo = !!id && (arq === null || (arq && !arq.blob?.size && !arq.fora))
   // arquivo ainda não chegou: se a referência tem imagem na fonte, mostra a da fonte enquanto isso
   const src = id && !semArquivo ? url : (r.imagemExterna && (!id || semArquivo) ? r.imagemExterna : undefined)
   useEffect(() => { setEstado('carregando'); setExterna(!!src && src === r.imagemExterna) }, [src, r.imagemExterna])

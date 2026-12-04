@@ -1,4 +1,5 @@
 import { pausaVinculo } from '../lib/contexto'
+import { obterGrande } from './fotos'
 import { db } from './schema'
 
 const TABELAS = ['familias', 'esmaltes', 'receitas', 'versoes', 'testes', 'materiais', 'referencias', 'grupos', 'paineis', 'conteudos', 'notas', 'relacoes', 'ajustes', 'curvas', 'queimas', 'comerciais', 'lotes', 'fornecedores', 'compras', 'projetos', 'entrada', 'paletas', 'artistas', 'obras', 'colecoes', 'exposicoes', 'ideias'] as const
@@ -12,7 +13,12 @@ export async function exportarTudo(): Promise<Blob> {
   const dados: Record<string, unknown[]> = {}
   for (const t of TABELAS) dados[t] = await db.table(t).toArray()
   const arquivos = await db.arquivos.toArray()
-  dados.arquivos = await Promise.all(arquivos.map(async ({ blob, ...a }) => ({ ...a, dataUrl: await b64(blob) })))
+  // fotos que estão só na nuvem voltam para entrar no backup; "fora" é só deste aparelho
+  dados.arquivos = []
+  for (const { blob, fora: _f, ...a } of arquivos) {
+    const b = blob?.size ? blob : await obterGrande(a.id)
+    dados.arquivos.push({ ...a, dataUrl: await b64(b ?? new Blob()) })
+  }
   const json = JSON.stringify({ app: 'atelie-mp', formato: 1, exportadoEm: new Date().toISOString(), dados })
   return new Blob([json], { type: 'application/json' })
 }

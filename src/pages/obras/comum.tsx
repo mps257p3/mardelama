@@ -5,6 +5,22 @@ import { salvarArquivo } from '../../db/files'
 import { Foto } from '../../ui/form'
 import { Visor } from '../../ui/GaleriaFotos'
 
+/** Campos de materialidade: chave, rótulo e exemplo. */
+export const MATERIALIDADE: [keyof Peca, string, string][] = [
+  ['argila', 'Argila ou massa', 'Ex.: terracota, grês branco'],
+  ['dimensoes', 'Dimensões', 'Ex.: 32 × 18 × 12 cm'],
+  ['peso', 'Peso', 'Ex.: 1,2 kg'],
+  ['tecnica', 'Técnica de construção', 'Ex.: placas, torno, acordelado'],
+  ['superficie', 'Tratamento de superfície', 'Ex.: brunido, texturizado'],
+  ['esmaltes', 'Esmaltes', ''],
+  ['engobes', 'Engobes', ''],
+  ['pigmentos', 'Pigmentos e óxidos', ''],
+  ['outrosMateriais', 'Outros materiais', 'Ex.: ouro, madeira, fio'],
+  ['queima', 'Temperatura de queima', 'Ex.: 1240 °C'],
+  ['atmosfera', 'Atmosfera de queima', 'Ex.: oxidação, redução'],
+  ['cones', 'Cones pirométricos', 'Ex.: cone 6'],
+]
+
 export type TipoPeca = Peca['tipo']
 export const NOME_TIPO: Record<TipoPeca, string> = { obra: 'Obra', estudo: 'Estudo', fragmento: 'Fragmento' }
 
@@ -124,7 +140,7 @@ export function Diario({ itens, onChange, vazio = 'Nada registrado ainda.', aber
       {novoAberto ? (
         <div className="diario-novo">
           <textarea className="input" rows={2} placeholder="O que aconteceu, o que observei, o que descobri…" value={texto} onChange={(e) => setTexto(e.target.value)} />
-          {fotos.length > 0 && <div className="diario-fotos">{fotos.map((f) => <span key={f} className="diario-foto"><Foto id={f} /><button aria-label="Tirar foto" onClick={() => setFotos(fotos.filter((x) => x !== f))}><X size={12} /></button></span>)}</div>}
+          {fotos.length > 0 && <div className="diario-fotos">{fotos.map((f) => <span key={f} className="diario-foto"><Foto id={f} tam="p" /><button aria-label="Tirar foto" onClick={() => setFotos(fotos.filter((x) => x !== f))}><X size={12} /></button></span>)}</div>}
           <div className="diario-quando">
             <CalendarDays size={14} />
             <input type="date" className="input" value={data} onChange={(e) => setData(e.target.value)} aria-label="Data do registro (vazio: hoje)" />
@@ -166,7 +182,7 @@ export function Diario({ itens, onChange, vazio = 'Nada registrado ainda.', aber
           {editar === o.id
             ? <CampoLivre valor={o.texto} multilinha rows={3} rotulo="Texto do registro" onSalvar={(v) => mudar(o.id, { texto: v ?? '' })} />
             : o.texto && <TextoArtista texto={o.texto} limite={600} />}
-          {!!o.fotos?.length && <div className="diario-fotos">{o.fotos.map((f, i) => <button key={f} className="diario-foto" onClick={() => setVisor({ fotos: o.fotos!, i })}><Foto id={f} /></button>)}</div>}
+          {!!o.fotos?.length && <div className="diario-fotos">{o.fotos.map((f, i) => <button key={f} className="diario-foto" onClick={() => setVisor({ fotos: o.fotos!, i })}><Foto id={f} tam="p" /></button>)}</div>}
         </article>
       ))}
       {visor && <Visor fotos={visor.fotos} inicio={visor.i} onClose={() => setVisor(undefined)} />}
@@ -180,7 +196,7 @@ export function CartaoPeca({ p, series }: { p: Peca; series?: Map<string, Serie>
   const texto = !p.fotos[0] && p.tipo === 'fragmento' ? (p.descricao ?? p.observacoes[0]?.texto ?? '') : ''
   return (
     <>
-      <span className={'ph' + (texto ? ' ph-texto' : '')}>{p.fotos[0] ? <Foto id={p.fotos[0]} /> : texto ? <span className="frag-texto">{texto.slice(0, 220)}</span> : <span className="obra-sem"><span>{NOME_TIPO[p.tipo]}</span></span>}</span>
+      <span className={'ph' + (texto ? ' ph-texto' : '')}>{p.fotos[0] ? <Foto id={p.fotos[0]} tam="p" /> : texto ? <span className="frag-texto">{texto.slice(0, 220)}</span> : <span className="obra-sem"><span>{NOME_TIPO[p.tipo]}</span></span>}</span>
       {(p.titulo?.trim() || p.tipo !== 'fragmento') && <span className="t">{tituloDe(p)}</span>}
       {(p.ano || nomes.length > 0) && <span className="s">{[p.ano, nomes.join(', ')].filter(Boolean).join(' · ')}</span>}
     </>

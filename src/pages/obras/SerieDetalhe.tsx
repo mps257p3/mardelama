@@ -84,7 +84,7 @@ export default function SerieDetalhe() {
         {!xs.length ? <p className="faint">{vazio}</p> : org
           ? <div className="mo-lista">{xs.map((p, i) => (
             <div key={p.id} className="mo-linha">
-              <span className="mini">{p.fotos[0] ? <Foto id={p.fotos[0]} /> : null}</span>
+              <span className="mini">{p.fotos[0] ? <Foto id={p.fotos[0]} tam="p" /> : null}</span>
               <span className="mo-linha-l">{tituloDe(p)}{p.ano ? <span className="faint"> · {p.ano}</span> : null}</span>
               <span className="mo-mover">
                 <button className="iconbtn" aria-label="Mover para cima" disabled={!i} onClick={() => mover(xs, i, -1)}><ArrowUp size={15} /></button>

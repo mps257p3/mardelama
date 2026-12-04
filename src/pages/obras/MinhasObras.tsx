@@ -124,7 +124,7 @@ export default function MinhasObras() {
     ? <div className="mo-lista">{xs.map((p, i) => (
       <div key={p.id} className="mo-linha">
         <Link to={`/obras/peca/${p.id}`} className="mo-linha-l">
-          <span className="mini">{p.fotos[0] ? <Foto id={p.fotos[0]} /> : null}</span>
+          <span className="mini">{p.fotos[0] ? <Foto id={p.fotos[0]} tam="p" /> : null}</span>
           <span><span className="t">{p.tipo === 'fragmento' && !p.titulo?.trim() ? (p.descricao ?? p.observacoes[0]?.texto ?? 'Fragmento').slice(0, 60) : tituloDe(p)}</span>
             <span className="s">{[NOME_TIPO[p.tipo], p.ano, seriesDa(p).map((id) => porSerie.get(id)?.nome).filter(Boolean).join(', ')].filter(Boolean).join(' · ')}</span></span>
         </Link>
@@ -136,7 +136,7 @@ export default function MinhasObras() {
   const gradeSeries = (xs: Serie[]) => vista === 'lista'
     ? <div className="mo-lista">{xs.map((s, i) => (
       <div key={s.id} className="mo-linha">
-        <Link to={`/obras/serie/${s.id}`} className="mo-linha-l"><span className="mini">{capaDaSerie(s) ? <Foto id={capaDaSerie(s)} /> : null}</span><span><span className="t">{s.nome || 'Série sem nome'}</span>{s.descricao && <span className="s">{s.descricao.slice(0, 80)}</span>}</span></Link>
+        <Link to={`/obras/serie/${s.id}`} className="mo-linha-l"><span className="mini">{capaDaSerie(s) ? <Foto id={capaDaSerie(s)} tam="p" /> : null}</span><span><span className="t">{s.nome || 'Série sem nome'}</span>{s.descricao && <span className="s">{s.descricao.slice(0, 80)}</span>}</span></Link>
         {manual && <span className="mo-mover"><button className="iconbtn" aria-label="Subir" disabled={!i} onClick={() => mover(xs, i, -1, 'projetos')}><ArrowUp size={15} /></button><button className="iconbtn" aria-label="Descer" disabled={i === xs.length - 1} onClick={() => mover(xs, i, 1, 'projetos')}><ArrowDown size={15} /></button></span>}
       </div>
     ))}</div>
@@ -235,7 +235,7 @@ function NovoFragmento({ onClose }: { onClose: () => void }) {
     <Sheet label="Novo fragmento" onClose={onClose}>
       <h3 style={{ margin: '4px 0 12px' }}>Novo fragmento</h3>
       <textarea className="input" rows={3} autoFocus placeholder="Uma ideia, uma descoberta, um acidente interessante…" value={texto} onChange={(e) => setTexto(e.target.value)} />
-      {fotos.length > 0 && <div className="diario-fotos" style={{ marginTop: 10 }}>{fotos.map((f) => <span key={f} className="diario-foto"><Foto id={f} /><button aria-label="Tirar foto" onClick={() => setFotos(fotos.filter((x) => x !== f))}><X size={12} /></button></span>)}</div>}
+      {fotos.length > 0 && <div className="diario-fotos" style={{ marginTop: 10 }}>{fotos.map((f) => <span key={f} className="diario-foto"><Foto id={f} tam="p" /><button aria-label="Tirar foto" onClick={() => setFotos(fotos.filter((x) => x !== f))}><X size={12} /></button></span>)}</div>}
       <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 12 }}>
         <button className="btn" disabled={salvando} onClick={() => arq.current?.click()}><ImagePlus size={15} />{salvando ? 'Salvando…' : 'Foto'}</button>
         <button className="btn primary" disabled={!texto.trim() && !fotos.length} onClick={guardar}>Guardar</button>

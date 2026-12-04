@@ -1,4 +1,5 @@
 import { db, type Referencia } from '../db/schema'
+import { obterVariante } from '../db/fotos'
 import { cabecalhoLogin } from './login'
 import { iaAutomaticaLigada, registrarGasto, type UsoIA } from './gastoIA'
 import { lerPerfil, salvarPerfil, UNIVERSOS, type GostoIA } from './curadoria'
@@ -174,8 +175,8 @@ export async function paraBase64(b: Blob) {
 }
 
 async function imagemDa(r: Referencia): Promise<{ base64: string; tipo: string } | { url: string }> {
-  const arq = r.imagens[0] ? await db.arquivos.get(r.imagens[0]) : undefined
-  if (arq?.blob) return { base64: await paraBase64(arq.blob), tipo: 'image/jpeg' }
+  const arq = r.imagens[0] ? await obterVariante(r.imagens[0], 'm') : undefined
+  if (arq?.size) return { base64: await paraBase64(arq), tipo: arq.type || 'image/jpeg' }
   if (r.imagemExterna) {
     try { const res = await fetch(viaPonte(r.imagemExterna)); if (res.ok) return { base64: await paraBase64(await res.blob()), tipo: 'image/jpeg' } } catch { /* tenta pelo link */ }
     return { url: r.imagemExterna }

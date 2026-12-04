@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Star, X, ImagePlus } from 'lucide-react'
 import { salvarArquivo, useArquivoUrl } from '../db/files'
+import type { Tam } from '../db/fotos'
 import { Visor } from './GaleriaFotos'
 
 export function Campo({ label, children, wide }: { label: string; children: ReactNode; wide?: boolean }) {
@@ -113,7 +114,8 @@ export function Fotos({ value, onChange }: { value: string[]; onChange: (v: stri
   </div>
 }
 
-export function Foto({ id, alt = '', style, className }: { id?: string; alt?: string; style?: React.CSSProperties; className?: string }) {
-  const url = useArquivoUrl(id)
-  return url ? <img src={url} alt={alt} style={{ width: '100%', height: '100%', objectFit: 'cover', ...style }} className={className} /> : null
+/** Foto guardada. `tam`: "p" para listas e miniaturas, "m" para páginas (padrão), "g" para tela cheia. */
+export function Foto({ id, alt = '', style, className, tam = 'm' }: { id?: string; alt?: string; style?: React.CSSProperties; className?: string; tam?: Tam }) {
+  const url = useArquivoUrl(id, tam)
+  return url ? <img src={url} alt={alt} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover', ...style }} className={className} /> : null
 }

@@ -2010,3 +2010,16 @@ dl.fx-resumo-l dd { margin: 0; }
 .mo-barra .mo-abas { margin: 0; position: static; padding: 0; min-width: 0; flex: 1 1 auto; }
 .peca-abrir { display: flex; justify-content: space-between; }
 .mo-barra { flex-wrap: nowrap; }
+
+/* Ajustes › Fotos */
+.af-bloco { margin-top: 28px; }
+.af-bloco h3 { margin-bottom: 6px; }
+.af-opcao { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; font-size: 14px; color: var(--ink-2); line-height: 1.4; }
+.af-opcao input { margin-top: 3px; accent-color: var(--terracota); }
+.af-botoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.af-prog { margin-top: 12px; font-size: 14px; color: var(--terracota); }
+.af-relatorio { margin-top: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 12px 14px; }
+.af-relatorio table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 6px; }
+.af-relatorio th { text-align: right; font-weight: 500; color: var(--ink-3); font-size: 12px; padding: 4px 0; }
+.af-relatorio td { padding: 5px 0; border-top: 1px solid var(--line); }
+.af-relatorio td + td { text-align: right; font-variant-numeric: tabular-nums; }
