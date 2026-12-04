@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { Check, Plus } from 'lucide-react'
 import { db, novo, uid } from '../../db/schema'
 import { useGrupos, usePaineis } from '../../db/hooks'
+import { normPeca } from '../obras/comum'
 import { Sheet } from '../../ui/Sheet'
 import { useToast } from '../../ui/toast'
 
@@ -71,8 +72,8 @@ export function EscolherObra({ ids, onClose }: { ids: string[]; onClose: () => v
   const toast = useToast()
   const [nome, setNome] = useState('')
   const pecas = useLiveQuery(async () => (await db.entrada.toArray())
-    .filter((p) => !p.excluido && p.etapa !== 'pronta')
-    .sort((a, b) => (a.etapa === 'ideia' ? 0 : 1) - (b.etapa === 'ideia' ? 0 : 1) || b.atualizadoEm - a.atualizadoEm), [], [])
+    .map(normPeca).filter((p) => !p.excluido && p.tipo === 'obra' && p.emCriacao)
+    .sort((a, b) => b.atualizadoEm - a.atualizadoEm), [], [])
   const ideias = useLiveQuery(async () => (await db.ideias.toArray()).filter((i) => !i.excluido).sort((a, b) => b.atualizadoEm - a.atualizadoEm), [], [])
   async function levarIdeia(iid: string, titulo: string) {
     const ja = await db.relacoes.where('[bTipo+bId]').equals(['ideia', iid]).toArray()
@@ -104,11 +105,11 @@ export function EscolherObra({ ids, onClose }: { ids: string[]; onClose: () => v
       <input className="input" placeholder="Nova obra (ex.: Vaso de muitas bocas)" value={nome} onChange={(e) => setNome(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void criar() }} />
       <button className="btn primary" disabled={!nome.trim()} onClick={criar}><Plus size={15} />Criar</button>
     </div>
-    {pecas.length > 0 && <p className="eyebrow" style={{ marginTop: 18 }}>Obras em andamento</p>}
+    {pecas.length > 0 && <p className="eyebrow" style={{ marginTop: 18 }}>Obras em criação</p>}
     <div className="lista" style={{ marginTop: 6 }}>
       {pecas.map((p) => (
         <button key={p.id} className="row" style={{ gridTemplateColumns: '1fr auto', background: 'none', border: 0, borderBottom: '1px solid var(--line)', width: '100%', textAlign: 'left' }} onClick={() => levar(p.id, p.titulo)}>
-          <span className="t" style={{ fontSize: 17 }}>{p.titulo?.trim() || 'Sem título'}</span><span className="faint">{p.etapa === 'ideia' ? 'Ideia' : 'Em processo'}</span>
+          <span className="t" style={{ fontSize: 17 }}>{p.titulo?.trim() || 'Sem título'}</span><span className="faint">Em criação</span>
         </button>
       ))}
     </div>

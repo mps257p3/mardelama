@@ -1,5 +1,4 @@
 import { db } from '../db/schema'
-import { ETAPAS } from '../db/schema'
 
 /**
  * "Sobre a bancada": o que está em movimento no ateliê, lido dos registros que já existem.
@@ -50,15 +49,16 @@ const recentes = async <T>(tabela: string, desde: number) =>
 export async function itensDaBancada(n = 3, agora = Date.now()): Promise<ItemBancada[]> {
   const desde = agora - JANELA
   const out: ItemBancada[] = []
-  const etapa = Object.fromEntries(ETAPAS.map((e) => [e.id, e.nome]))
 
   for (const p of await recentes<import('../db/schema').Peca>('entrada', desde)) {
-    if (p.etapa === 'pronta') continue
-    out.push({ chave: 'peca' + p.id, categoria: p.tipo === 'estudo' ? 'Estudo em desenvolvimento' : 'Obra em desenvolvimento', titulo: p.titulo || 'Sem título',
-      contexto: [etapa[p.etapa], haQuanto(p.atualizadoEm, agora)].filter(Boolean).join(' · '), foto: p.fotos?.[0], to: `/obras/peca/${p.id}`, quando: p.atualizadoEm, andamento: true })
+    // só o que o artista marcou como "em criação" (ou, nas peças antigas, o que não estava pronto)
+    const emCriacao = p.emCriacao ?? ((p.tipo ?? 'obra') !== 'fragmento' && p.etapa && p.etapa !== 'pronta' ? 1 : 0)
+    if (!emCriacao) continue
+    out.push({ chave: 'peca' + p.id, categoria: p.tipo === 'estudo' ? 'Estudo em desenvolvimento' : 'Obra em criação', titulo: p.titulo || 'Sem título',
+      contexto: haQuanto(p.atualizadoEm, agora), foto: p.fotos?.[0], to: `/obras/peca/${p.id}`, quando: p.atualizadoEm, andamento: true })
   }
   for (const s of await recentes<import('../db/schema').Serie>('projetos', desde)) {
-    if (s.status !== 'ativa') continue
+    if (s.status && s.status !== 'ativa') continue
     out.push({ chave: 'serie' + s.id, categoria: 'Pesquisa em andamento', titulo: s.nome, contexto: [s.intencao?.slice(0, 60), haQuanto(s.atualizadoEm, agora)].filter(Boolean).join(' · '),
       foto: s.capa, to: `/obras/serie/${s.id}`, quando: s.atualizadoEm, andamento: true })
   }
