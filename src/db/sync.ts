@@ -1,6 +1,6 @@
 import { pausaVinculo } from '../lib/contexto'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import { db, type Arquivo } from './schema'
+import { db, type Arquivo, type Relacao } from './schema'
 import { definirAjuste } from './settings'
 import { mesclarGosto, type Gosto } from './gosto'
 
@@ -179,8 +179,15 @@ async function executar(): Promise<ResultadoSync> {
   {
     const mk = m.relacoes ?? { enviado: 0, recebido: 0 }
     const novos = (await db.relacoes.toArray()).filter((x) => (x.atualizadoEm ?? x.criadoEm) > mk.enviado)
+    // a coluna "nota" só existe depois da migração 008: sem ela, envia o resto e tenta as notas de novo na próxima vez
+    let notasPendentes: number | undefined
     if (novos.length) {
-      const { error } = await sb.from('relacoes').upsert(novos.map((x) => ({ id: x.id, a_tipo: x.aTipo, a_id: x.aId, b_tipo: x.bTipo, b_id: x.bId, criado_em: x.criadoEm, atualizado_em: x.atualizadoEm ?? x.criadoEm, excluido: !!x.excluido })))
+      const linha = (x: Relacao, comNota: boolean) => ({ id: x.id, a_tipo: x.aTipo, a_id: x.aId, b_tipo: x.bTipo, b_id: x.bId, criado_em: x.criadoEm, atualizado_em: x.atualizadoEm ?? x.criadoEm, excluido: !!x.excluido, ...(comNota && x.nota !== undefined ? { nota: x.nota || null } : {}) })
+      let { error } = await sb.from('relacoes').upsert(novos.map((x) => linha(x, true)))
+      if (error && /nota/.test(error.message) && novos.some((x) => x.nota !== undefined)) {
+        ({ error } = await sb.from('relacoes').upsert(novos.map((x) => linha(x, false))))
+        notasPendentes = Math.min(...novos.filter((x) => x.nota !== undefined).map((x) => x.atualizadoEm ?? x.criadoEm)) - 1
+      }
       if (error) throw error; enviados += novos.length
     }
     // recebe em páginas, andando por (atualizado_em, id), como nas tabelas de conteúdo
@@ -188,12 +195,12 @@ async function executar(): Promise<ResultadoSync> {
     if (!semNovidade('relacoes', mk.recebido)) for await (const lista of paginas(sb, 'relacoes', mk.recebido)) {
       const atuais = await db.relacoes.bulkGet(lista.map((r) => r.id))
       const trocar = lista.filter((r, i) => { const a = atuais[i]; return !(a && (a.atualizadoEm ?? a.criadoEm) >= r.atualizado_em) })
-        .map((r) => ({ id: r.id, aTipo: r.a_tipo, aId: r.a_id, bTipo: r.b_tipo, bId: r.b_id, criadoEm: r.criado_em, atualizadoEm: r.atualizado_em, excluido: (r.excluido ? 1 : 0) as 0 | 1 }))
+        .map((r) => ({ id: r.id, aTipo: r.a_tipo, aId: r.a_id, bTipo: r.b_tipo, bId: r.b_id, ...(r.nota ? { nota: r.nota } : {}), criadoEm: r.criado_em, atualizadoEm: r.atualizado_em, excluido: (r.excluido ? 1 : 0) as 0 | 1 }))
       if (trocar.length) await db.relacoes.bulkPut(trocar)
       recebidos += trocar.length
       maxR = lista[lista.length - 1].atualizado_em
     }
-    m.relacoes = { enviado: inicio, recebido: maxR }
+    m.relacoes = { enviado: notasPendentes ?? inicio, recebido: maxR }
   }
 
   // 3b. gosto do Descobrir (curtidas, recusas, termos aprendidos): mescla entre aparelhos

@@ -53,7 +53,8 @@ create table if not exists public.relacoes (
   b_tipo text not null, b_id text not null,
   criado_em bigint not null,
   atualizado_em bigint not null,
-  excluido boolean not null default false
+  excluido boolean not null default false,
+  nota text                    -- migração 008
 );
 create index if not exists relacoes_a on public.relacoes (user_id, a_tipo, a_id);
 create index if not exists relacoes_b on public.relacoes (user_id, b_tipo, b_id);

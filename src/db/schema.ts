@@ -367,6 +367,7 @@ export interface Relacao {
   id: string
   aTipo: Tipo; aId: string
   bTipo: Tipo; bId: string
+  nota?: string                // por que as duas coisas estão ligadas (texto livre do artista)
   criadoEm: number
   atualizadoEm?: number
   excluido?: 0 | 1
