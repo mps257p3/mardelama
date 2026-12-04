@@ -26,7 +26,16 @@ export interface Arquivo extends Base {
   blob: Blob
   donoTipo?: Tipo
   donoId?: string
+  hash?: string                // SHA-256 do arquivo enviado: evita guardar a mesma foto duas vezes
+  fora?: 1                     // só neste aparelho: a foto grande está só na nuvem (as versões leves ficam aqui)
 }
+
+/** Versão leve de uma foto (400 ou 1200 px, WebP), gerada no aparelho. Não sincroniza: cada aparelho faz as suas. */
+export interface Variante { id: string; arquivoId: string; tam: 'p' | 'm'; blob: Blob; tamanho: number; versao: number }
+/** Último uso de uma foto grande neste aparelho, para liberar primeiro as menos vistas. */
+export interface UsoFoto { id: string; em: number }
+/** Arquivo original (sem redução) esperando para subir à nuvem, quando "Preservar originais" está ligado. */
+export interface Original { id: string; blob: Blob; nome: string; mime: string; criadoEm: number }
 
 /** Família de esmaltes — classificação interna do laboratório (não é classificação científica universal). */
 export interface Familia extends Base {
@@ -647,6 +656,9 @@ export interface Ajuste { chave: string; valor: unknown }
 
 export class AtelieDB extends Dexie {
   arquivos!: EntityTable<Arquivo, 'id'>
+  variantes!: EntityTable<Variante, 'id'>
+  usoFotos!: EntityTable<UsoFoto, 'id'>
+  originais!: EntityTable<Original, 'id'>
   familias!: EntityTable<Familia, 'id'>
   esmaltes!: EntityTable<Esmalte, 'id'>
   receitas!: EntityTable<Receita, 'id'>
@@ -717,6 +729,13 @@ export class AtelieDB extends Dexie {
     this.version(5).stores({
       ideias: 'id, origem, *familias, *efeitos, favorito, atualizadoEm, criadoEm',
       testes: 'id, codigo, esmalteId, receitaId, ideiaId, data, atualizadoEm, criadoEm',
+    })
+    // Fotos leves no aparelho e grandes na nuvem (versões, uso e originais ficam só neste aparelho)
+    this.version(6).stores({
+      arquivos: 'id, donoTipo, donoId, atualizadoEm, hash',
+      variantes: 'id, arquivoId',
+      usoFotos: 'id, em',
+      originais: 'id',
     })
   }
 }

@@ -14,23 +14,9 @@ import { Foto, Tags } from '../../ui/form'
 import { ArtistasParecidos } from './ArtistasParecidos'
 import { ImgRef } from '../ref/ImgRef'
 import { VisorRefs } from '../ref/VisorRefs'
-import { CampoLivre, CampoTitulo, Diario, NOME_TIPO, TextoArtista, comSeries, normPeca, normSerie, resumoAcontecimento, seriesDa, tituloDe } from './comum'
+import { MATERIALIDADE, CampoLivre, CampoTitulo, Diario, NOME_TIPO, TextoArtista, comSeries, normPeca, normSerie, resumoAcontecimento, seriesDa, tituloDe } from './comum'
 
 /** Campos simples da Materialidade, na ordem em que aparecem. */
-const MATERIALIDADE: [keyof Peca, string, string][] = [
-  ['argila', 'Argila ou massa', 'Ex.: terracota, grês branco'],
-  ['dimensoes', 'Dimensões', 'Ex.: 32 × 18 × 12 cm'],
-  ['peso', 'Peso', 'Ex.: 1,2 kg'],
-  ['tecnica', 'Técnica de construção', 'Ex.: placas, torno, acordelado'],
-  ['superficie', 'Tratamento de superfície', 'Ex.: brunido, texturizado'],
-  ['esmaltes', 'Esmaltes', ''],
-  ['engobes', 'Engobes', ''],
-  ['pigmentos', 'Pigmentos e óxidos', ''],
-  ['outrosMateriais', 'Outros materiais', 'Ex.: ouro, madeira, fio'],
-  ['queima', 'Temperatura de queima', 'Ex.: 1240 °C'],
-  ['atmosfera', 'Atmosfera de queima', 'Ex.: oxidação, redução'],
-  ['cones', 'Cones pirométricos', 'Ex.: cone 6'],
-]
 const temMaterialidade = (p: Peca) => MATERIALIDADE.some(([k]) => (p[k] as string | undefined)?.trim()) || !!p.queimas?.length || !!p.obsTecnicas?.trim() || !!p.camposExtras?.some((c) => c.valor.trim())
 
 /** Página de uma obra, estudo ou fragmento: leitura editorial, com edição separada no menu. */
@@ -138,7 +124,7 @@ function GaleriaObra({ p }: { p: Peca }) {
     <div className="obra-galeria">
       <button className="obra-capa" onClick={() => setVisor(0)} aria-label="Ampliar foto"><Foto id={p.fotos[0]} alt={tituloDe(p)} style={{ objectFit: 'contain', height: 'auto', maxHeight: '78vh' }} /></button>
       {p.legendas?.[p.fotos[0]] && <p className="obra-legenda">{p.legendas[p.fotos[0]]}</p>}
-      {p.fotos.length > 1 && <div className="obra-thumbs">{p.fotos.slice(1).map((f, i) => <button key={f} onClick={() => setVisor(i + 1)} aria-label={`Foto ${i + 2}`}><Foto id={f} /></button>)}</div>}
+      {p.fotos.length > 1 && <div className="obra-thumbs">{p.fotos.slice(1).map((f, i) => <button key={f} onClick={() => setVisor(i + 1)} aria-label={`Foto ${i + 2}`}><Foto id={f} tam="p" /></button>)}</div>}
       {visor != null && <Visor fotos={p.fotos} inicio={visor} legendas={p.legendas} onClose={() => setVisor(undefined)} />}
     </div>
   )
@@ -233,7 +219,7 @@ function EditarFotos({ p, salvar }: { p: Peca; salvar: (x: Partial<Peca>) => unk
     <div className="ed-fotos">
       {fotos.map((f, i) => (
         <div key={f} className={'ed-foto' + (i === 0 ? ' e-capa' : '')}>
-          <span className="ph"><Foto id={f} /></span>
+          <span className="ph"><Foto id={f} tam="p" /></span>
           {i === 0 ? <span className="ed-capa-selo"><Star size={12} fill="currentColor" />capa</span> : null}
           <div className="ed-foto-acoes">
             {i > 0 && <button className="iconbtn" aria-label="Usar como capa" onClick={() => salvar({ fotos: [f, ...fotos.filter((x) => x !== f)] })}><Star size={14} /></button>}

@@ -1,4 +1,5 @@
 import { db, type Artista, type Nota, type Obra } from '../db/schema'
+import { obterVariante } from '../db/fotos'
 import { baixar } from '../db/backup'
 import { ANALISE, CERTEZA, vivos } from './artistas'
 
@@ -12,7 +13,7 @@ export const esc = (s?: string) => (s ?? '').replace(/&/g, '&amp;').replace(/</g
 const paraDataUrl = (b: Blob) => new Promise<string>((ok, erro) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = erro; r.readAsDataURL(b) })
 
 export async function imagemEmbutida(arquivo?: string, url?: string): Promise<string | undefined> {
-  if (arquivo) { const a = await db.arquivos.get(arquivo); if (a?.blob?.size) return paraDataUrl(a.blob) }
+  if (arquivo) { const b = await obterVariante(arquivo, 'm'); if (b?.size) return paraDataUrl(b) }
   if (!url) return undefined
   try {
     const { viaPonte } = await import('./fontes')

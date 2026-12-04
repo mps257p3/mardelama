@@ -52,7 +52,7 @@ export function Visor({ fotos, inicio, onClose, onRemover, legenda, legendas }: 
           <button className="visor-btn" aria-label="Fechar" onClick={onClose}><X size={20} /></button>
         </div>
       </div>
-      <div className="visor-img" onClick={(e) => e.stopPropagation()}><Zoom key={fotos[i]} onZoom={setAmpliado}><Foto id={fotos[i]} alt={legendas?.[fotos[i]] ?? legenda} style={{ objectFit: 'contain' }} /></Zoom></div>
+      <div className="visor-img" onClick={(e) => e.stopPropagation()}><Zoom key={fotos[i]} onZoom={setAmpliado}><Foto id={fotos[i]} tam="g" alt={legendas?.[fotos[i]] ?? legenda} style={{ objectFit: 'contain' }} /></Zoom></div>
       {(legendas?.[fotos[i]] ?? legenda) && <p className="visor-legenda">{legendas?.[fotos[i]] ?? legenda}</p>}
       {n > 1 && <>
         <button className="visor-btn visor-ant" aria-label="Anterior" onClick={(e) => { e.stopPropagation(); ir(-1) }}><ChevronLeft size={24} /></button>
@@ -80,7 +80,7 @@ export function CapaFotos({ fotos, onChange, alt, vazio, rotuloAdd = 'Adicionar 
       </div>
       {fotos.length > 0 && (
         <div className="thumbs">
-          {fotos.length > 1 && fotos.map((f, i) => <button key={f} className={f === id ? 'on' : ''} onClick={() => setAtual(i)} aria-label={`Foto ${i + 1}`}><Foto id={f} /></button>)}
+          {fotos.length > 1 && fotos.map((f, i) => <button key={f} className={f === id ? 'on' : ''} onClick={() => setAtual(i)} aria-label={`Foto ${i + 1}`}><Foto id={f} tam="p" /></button>)}
           <button className="thumb-add" onClick={esc.abrir} disabled={esc.salvando} aria-label={rotuloAdd}>{esc.salvando ? '…' : <ImagePlus size={18} strokeWidth={1.4} />}</button>
         </div>
       )}
@@ -109,7 +109,7 @@ export function GaleriaPecas({ fotos, onChange, titulo = 'Peças', compacto }: {
         {fotos.length > 0 && <span className="faint" style={{ fontSize: 12.5 }}>{fotos.length} {fotos.length === 1 ? 'foto' : 'fotos'}</span>}
       </div>
       <div className="pecas-grade">
-        {fotos.map((f, i) => <button key={f} className="peca-foto" onClick={() => setVisor(i)} aria-label="Ampliar foto"><Foto id={f} /></button>)}
+        {fotos.map((f, i) => <button key={f} className="peca-foto" onClick={() => setVisor(i)} aria-label="Ampliar foto"><Foto id={f} tam="p" /></button>)}
         <button className="peca-foto peca-add" onClick={esc.abrir} disabled={esc.salvando}>
           <ImagePlus size={20} strokeWidth={1.3} /><span>{esc.salvando ? 'Salvando…' : fotos.length ? 'Adicionar' : 'Adicionar fotos de peças'}</span>
         </button>

@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie'
+import { obterVariante } from '../db/fotos'
 import { db } from '../db/schema'
 import { viaPonte } from './fontes'
 import { cabecalhoLogin } from './login'
@@ -73,7 +74,7 @@ async function baixar(url: string, init?: RequestInit) {
   } catch { return undefined } finally { clearTimeout(t) }
 }
 async function blobDe(img: Imagem): Promise<Blob | undefined> {
-  if (img.arquivo) return (await db.arquivos.get(img.arquivo))?.blob
+  if (img.arquivo) return obterVariante(img.arquivo, 'm')
   if (!img.url) return
   if (img.url.startsWith('blob:') || img.url.startsWith('data:')) return baixar(img.url)
   // primeiro direto (museus abertos); se o site não deixa, o servidor do app busca

@@ -1,4 +1,5 @@
 import { Voltar } from '../../ui/Voltar'
+import { obterVariante } from '../../db/fotos'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Pipette, Plus, X } from 'lucide-react'
@@ -29,7 +30,7 @@ export default function ReferenciaForm({ base = '/referencias' }: { base?: strin
       const foto = sp.get('foto')
       const imagens = foto ? [foto] : []
       const base: R = { titulo: sp.get('title') ?? '', tipo: url || sp.get('link') ? 'Link' : 'Fotografia', imagens, tags: [], grupos: [], url, descricao: texto.replace(url ?? '', '').trim() || undefined }
-      if (foto) { const a = await db.arquivos.get(foto); if (a) base.paleta = await extrairPaleta(a.blob, 5) }
+      if (foto) { const b = await obterVariante(foto, 'p'); if (b) base.paleta = await extrairPaleta(b, 5) }
       setR(base)
     })()
   }, [id, sp])
@@ -38,9 +39,9 @@ export default function ReferenciaForm({ base = '/referencias' }: { base?: strin
   const set = <K extends keyof Referencia>(k: K) => (v: Referencia[K]) => setR({ ...r, [k]: v })
 
   async function paletaDaImagem(imagens = r!.imagens) {
-    const a = imagens[0] ? await db.arquivos.get(imagens[0]) : undefined
+    const a = imagens[0] ? await obterVariante(imagens[0], 'p') : undefined
     if (!a) { toast('Adicione uma imagem primeiro'); return }
-    const p = await extrairPaleta(a.blob, 5)
+    const p = await extrairPaleta(a, 5)
     setR((x) => x && { ...x, imagens, paleta: p })
   }
 

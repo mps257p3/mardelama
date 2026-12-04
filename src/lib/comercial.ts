@@ -1,4 +1,5 @@
 import { db, novo, uid, type Comercial, type Esmalte, type Ingrediente, type Louca } from '../db/schema'
+import { obterVariante } from '../db/fotos'
 import { chamar, iaConfigurada, paraBase64 } from './iaRepertorio'
 
 interface Pesquisa { fabricante: string; nome: string; codigo: string; serie: string; cone: string; temperatura: string; louca?: Louca; instrucoes: string; declarados: string[]; usos?: string[]; documentacao: string; hipoteses: string[]; fontes: string[]; observacoes: string; avisos: string[]; imagens?: string[]
@@ -17,7 +18,7 @@ export async function pesquisarEstudo(id: string, prints: Blob[] = []) {
   const c = await db.comerciais.get(id)
   if (!c) throw new Error('Estudo não encontrado')
   if (!(await iaConfigurada())) throw new Error('A IA não está ligada')
-  const guardadas = (await Promise.all(c.fotos.slice(0, 4).map((f) => db.arquivos.get(f)))).map((a) => a?.blob).filter((b): b is Blob => !!b)
+  const guardadas = (await Promise.all(c.fotos.slice(0, 4).map((f) => obterVariante(f, 'm')))).filter((b): b is Blob => !!b?.size)
   const blobs = [...prints, ...guardadas].slice(0, 4)
   const imagens = await Promise.all(blobs.map(async (b) => ({ base64: await paraBase64(b), tipo: 'image/jpeg' })))
   const texto = [c.fabricante, c.nome, c.codigo, c.serie].filter((x) => x && !PADRAO.includes(x)).join(' · ')

@@ -1,4 +1,5 @@
 import { db, novo } from '../db/schema'
+import { obterVariante } from '../db/fotos'
 import { salvarArquivo } from '../db/files'
 import { extrairPaleta } from './paleta'
 
@@ -50,7 +51,7 @@ export async function importarPasta(files: File[], progresso: (feitos: number, t
     let imagem: string
     try { imagem = await salvarArquivo(f, { tipo: 'referencia', id: 'importacao' }) } catch { falhas++; progresso(k + 1, imgs.length); continue }
     let paleta: string[] | undefined
-    try { const a = await db.arquivos.get(imagem); if (a) paleta = await extrairPaleta(a.blob, 5) } catch { /* sem paleta */ }
+    try { const b = await obterVariante(imagem, 'p'); if (b) paleta = await extrairPaleta(b, 5) } catch { /* sem paleta */ }
     const ids = []
     for (const p of pastas) ids.push(await grupoId(p))
     const ref = novo({
