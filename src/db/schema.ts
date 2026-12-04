@@ -346,6 +346,8 @@ export interface Conteudo extends Base {
   fotos?: string[]
   autor?: string
   tags: string[]
+  /** posição fixa na lista da seção (capítulos de um manual); sem ela, vale a data */
+  ordem?: number
 }
 
 export interface Nota extends Base {

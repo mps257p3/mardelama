@@ -23,6 +23,8 @@ export interface SecaoBib {
   atalhos: Atalho[]
   /** nome curto de cada categoria quando ela vira tema (chip) dentro da seção */
   temas?: Record<string, string>
+  /** aviso fixo no topo da seção e dos seus conteúdos */
+  aviso?: string
 }
 
 /** As seções da Biblioteca, na ordem do feed. Cada categoria antiga entra em exatamente uma seção. */
@@ -60,6 +62,7 @@ export const SECOES: SecaoBib[] = [
   {
     slug: 'raku', span: 2, nome: 'Raku', desc: 'Queima rápida, choque térmico, fumaça e reduções pós-queima.',
     cats: ['Raku'], capa: commons('Western-raku-vase.jpg'), reserva: '/areas/esmaltes.jpg', credito: 'Wikimedia Commons',
+    aviso: 'Conteúdo de estudo, não protocolo operacional validado; faixas indicativas; operações a quente exigem treinamento e instalação adequada.',
     atalhos: [{ to: '/curvas', nome: 'Curvas de queima', desc: 'Programações do forno' }],
   },
   {

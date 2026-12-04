@@ -348,7 +348,10 @@ textarea.input { min-height: 110px; resize: vertical; }
 .rico-area { min-height: 220px; padding: 16px 18px; outline: none; }
 .rico-area:empty::before { content: attr(data-placeholder); color: var(--ink-3); }
 .prosa { font-size: 16px; line-height: 1.7; }
+.prosa h2 { font-family: var(--sans); font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--terracota); margin: 2.4em 0 .4em; padding-top: 14px; border-top: 1px solid var(--line); }
+.prosa h2:first-child { margin-top: 0; }
 .prosa h3 { font-size: 26px; margin: 1.1em 0 .3em; }
+.prosa h4 { font-size: 18px; margin: 1.3em 0 .25em; }
 .prosa p { margin: 0 0 .8em; }
 .prosa blockquote { margin: 1em 0; padding-left: 18px; border-left: 2px solid var(--terracota); font-family: var(--serif); font-size: 22px; font-style: italic; color: var(--marrom); }
 .prosa a { text-decoration: underline; color: var(--azul); }

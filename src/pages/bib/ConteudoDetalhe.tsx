@@ -9,6 +9,7 @@ import { ArquivoLink } from '../../ui/arquivos'
 import { Relacoes } from '../../ui/Relacoes'
 import { Fotos } from '../../ui/form'
 import { secaoDaCategoria } from '../../lib/biblioteca'
+import { AvisoSecao } from './SecaoBiblioteca'
 
 export default function ConteudoDetalhe() {
   const { id } = useParams()
@@ -30,6 +31,7 @@ export default function ConteudoDetalhe() {
             {c.url && <a className="btn sm" href={c.url} target="_blank" rel="noreferrer"><ExternalLink size={14} />Abrir link</a>}
             <button className="btn sm ghost" onClick={async () => { if (confirm('Excluir este conteúdo?')) { await excluir('conteudos', c.id); nav('/biblioteca') } }}><Trash2 size={14} />Excluir</button>
           </div>
+          <AvisoSecao s={secaoDaCategoria(c.categoria)} style={{ marginBottom: 20 }} />
           <div style={{ marginBottom: 24 }}>
             <Fotos value={c.fotos ?? []} onChange={(fotos) => db.conteudos.update(c.id, { fotos, atualizadoEm: Date.now() })} />
           </div>

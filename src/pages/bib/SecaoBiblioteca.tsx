@@ -2,7 +2,7 @@ import { Voltar } from '../../ui/Voltar'
 import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowUpRight, BookOpen, FileText, Heart, ImagePlus, Link2, Plus, Search, Video } from 'lucide-react'
+import { AlertTriangle, ArrowUpRight, BookOpen, FileText, Heart, ImagePlus, Link2, Plus, Search, Video } from 'lucide-react'
 import { db } from '../../db/schema'
 import { secaoDaCategoria, secaoPorSlug, type SecaoBib } from '../../lib/biblioteca'
 import { normaliza, textoBusca } from '../../lib/filtros'
@@ -18,6 +18,12 @@ const imgDoCorpo = (h?: string) => /<img[^>]+src="([^"]+)"/.exec(h ?? '')?.[1]
 function MiniConteudo({ fotos, corpo, I }: { fotos?: string[]; corpo?: string; I: typeof BookOpen }) {
   const img = imgDoCorpo(corpo)
   return <div className="mini">{fotos?.[0] ? <Foto id={fotos[0]} /> : img ? <img src={img} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <I size={20} strokeWidth={1.2} />}</div>
+}
+
+/** Aviso fixo de uma seção (ex.: Raku), no topo da seção e de cada conteúdo dela. */
+export function AvisoSecao({ s, style }: { s: SecaoBib; style?: React.CSSProperties }) {
+  if (!s.aviso) return null
+  return <p className="aviso forte" role="note" style={{ display: 'flex', gap: 10, ...style }}><AlertTriangle size={18} strokeWidth={1.5} style={{ flexShrink: 0, marginTop: 1 }} /><span>{s.aviso}</span></p>
 }
 
 export const semHtml = (h?: string) => (h ?? '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
@@ -70,7 +76,9 @@ export default function SecaoBiblioteca({ slug: slugFixo }: { slug?: string }) {
   const [q, setQ] = useState('')
   const [cat, setCat] = useState<string>()
   const [fav, setFav] = useState(false)
-  const itens = useLiveQuery(async () => (await db.conteudos.orderBy('atualizadoEm').reverse().toArray()).filter((x) => !x.excluido && secaoDaCategoria(x.categoria).slug === s.slug), [s.slug])
+  // anotações soltas primeiro (mais recentes no topo); depois os capítulos de manual, na ordem do livro
+  const itens = useLiveQuery(async () => (await db.conteudos.orderBy('atualizadoEm').reverse().toArray()).filter((x) => !x.excluido && secaoDaCategoria(x.categoria).slug === s.slug)
+    .sort((a, b) => (a.ordem ?? -1) - (b.ordem ?? -1)), [s.slug])
   const cats = useMemo(() => { const m = new Map<string, number>(); (itens ?? []).forEach((c) => m.set(c.categoria, (m.get(c.categoria) ?? 0) + 1)); const ordem = (c: string) => { const i = s.cats.indexOf(c); return i < 0 ? 99 : i }; return [...m.entries()].sort((a, b) => ordem(a[0]) - ordem(b[0])) }, [itens, s.cats])
   const lista = useMemo(() => (itens ?? []).filter((c) => (!cat || c.categoria === cat) && (!fav || c.favorito) &&
     (!q || textoBusca(c.titulo, c.autor, c.tags, semHtml(c.corpo), c.url).includes(normaliza(q)))), [itens, q, cat, fav])
@@ -79,6 +87,7 @@ export default function SecaoBiblioteca({ slug: slugFixo }: { slug?: string }) {
   return (
     <div className="page bib">
       <HeroSecao s={s} />
+      <AvisoSecao s={s} style={{ marginTop: 16 }} />
       <Vitrine s={s} />
       <div className="secao-head" style={{ marginTop: 28 }}>
         <h2>Estudos e anotações</h2>
@@ -97,7 +106,7 @@ export default function SecaoBiblioteca({ slug: slugFixo }: { slug?: string }) {
           <Link key={c.id} to={`/biblioteca/${c.id}`}>
             <MiniConteudo fotos={c.fotos} corpo={c.corpo} I={I} />
             <div><div className="t">{c.titulo}</div><div className="s">{[s.temas?.[c.categoria] ?? c.categoria, c.autor].filter(Boolean).join(' · ')}</div>
-              {c.corpo && <div className="s" style={{ marginTop: 4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{semHtml(c.corpo).slice(0, 220)}</div>}</div>
+              {c.corpo && <div className="s" style={{ marginTop: 4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{semHtml(c.corpo.replace(/<h[1-6][^>]*>[\s\S]*?<\/h[1-6]>/g, ' ')).slice(0, 220)}</div>}</div>
             <div className="r">{c.favorito ? <Heart size={13} fill="currentColor" /> : c.arquivos.length ? `${c.arquivos.length} arq.` : ''}</div>
           </Link>) })}
         {itens && lista.length === 0 && <div className="empty"><span className="serif">Nada por aqui ainda.</span><span>Guarde textos, links, livros, vídeos e PDFs sobre {s.nome.toLowerCase()}.</span></div>}
