@@ -2,7 +2,7 @@ import { Voltar } from '../../ui/Voltar'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Crop, ImageIcon, Plus, Sparkles, Trash2 } from 'lucide-react'
+import { Crop, FolderInput, ImageIcon, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { db, type Serie } from '../../db/schema'
 import { excluir } from '../../db/hooks'
 import { vivos } from '../../lib/artistas'
@@ -14,6 +14,7 @@ import { useArquivoUrl } from '../../db/files'
 import { Relacoes } from '../../ui/Relacoes'
 import { TextoEditavel } from '../../ui/editavel'
 import { ArtistasParecidos } from './ArtistasParecidos'
+import { TrazerPecas } from './TrazerPecas'
 import { CampoTitulo, CartaoPeca, Diario, STATUS_SERIE, normPeca, normSerie, novaPeca } from './comum'
 
 /** Página de uma série: intenção, peças (obras e estudos), diário e conexões. */
@@ -25,6 +26,7 @@ export default function SerieDetalhe() {
   const pecas = useLiveQuery(async () => vivos(await db.entrada.where('serieId').equals(id!).toArray()).map(normPeca).sort((a, b) => a.criadoEm - b.criadoEm), [id], [])
   const arq = useRef<HTMLInputElement>(null)
   const [criando, setCriando] = useState(false)
+  const [trazer, setTrazer] = useState(false)
   const fig = useRef<HTMLElement>(null)
   const [recortar, setRecortar] = useState<number>()
   const urlCapa = useArquivoUrl((bruto as Serie | undefined)?.capa)
@@ -88,8 +90,9 @@ export default function SerieDetalhe() {
       </section>
 
       <section className="secao">
-        <div className="secao-head"><h2>Peças <span className="faint">{obras.length}</span></h2><button className="btn sm" disabled={criando} onClick={() => adicionar('obra')}><Plus size={14} />Peça</button></div>
-        {obras.length ? <div className="obras-mural">{obras.map((p) => <Link key={p.id} to={`/obras/peca/${p.id}`} className="obra-card"><CartaoPeca p={p} /></Link>)}</div> : <p className="faint">Nenhuma peça nesta série ainda.</p>}
+        <div className="secao-head"><h2>Peças <span className="faint">{obras.length}</span></h2><div style={{ display: 'flex', gap: 6 }}><button className="btn sm" onClick={() => setTrazer(true)}><FolderInput size={14} />Trazer peças</button><button className="btn sm" disabled={criando} onClick={() => adicionar('obra')}><Plus size={14} />Peça</button></div></div>
+        {obras.length ? <div className="obras-mural">{obras.map((p) => <Link key={p.id} to={`/obras/peca/${p.id}`} className="obra-card"><CartaoPeca p={p} /></Link>)}</div> : <p className="faint">Nenhuma peça nesta série ainda. Toque em “Trazer peças” para escolher entre as que você já cadastrou.</p>}
+        {trazer && <TrazerPecas serie={s} onClose={() => setTrazer(false)} />}
       </section>
 
       <section className="secao">
