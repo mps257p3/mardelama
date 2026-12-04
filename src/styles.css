@@ -2023,3 +2023,9 @@ dl.fx-resumo-l dd { margin: 0; }
 .af-relatorio th { text-align: right; font-weight: 500; color: var(--ink-3); font-size: 12px; padding: 4px 0; }
 .af-relatorio td { padding: 5px 0; border-top: 1px solid var(--line); }
 .af-relatorio td + td { text-align: right; font-variant-numeric: tabular-nums; }
+/* Conexões com nota */
+.rel-meio { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.rel-nota { margin: 2px 0 0; font-family: var(--serif); font-style: italic; font-size: 15.5px; line-height: 1.35; color: var(--ink-2); cursor: text; white-space: pre-line; }
+.rel-nota-campo { font-size: 14px; margin-top: 4px; }
+.rel-acoes { display: flex; align-items: center; gap: 2px; }
+.lista .row .rel-meio > a { display: block; padding: 0; border: 0; min-height: 0; }
