@@ -570,7 +570,7 @@ export interface Exposicao extends Base {
 
 /* ——— Minhas obras: o trabalho autoral do ateliê ——— */
 
-/** Etapas de uma peça, na ordem do ateliê. */
+/** Etapas antigas de uma peça. Não aparecem mais na interface: ficam só como histórico dos registros antigos. */
 export const ETAPAS = [
   { id: 'ideia', nome: 'Ideia' },
   { id: 'modelagem', nome: 'Modelagem' },
@@ -582,37 +582,62 @@ export const ETAPAS = [
 ] as const
 export type Etapa = (typeof ETAPAS)[number]['id']
 
-/** Registro datado do processo (o que mudou, o que observei), com fotos opcionais. */
-export interface Observacao { id: string; data: number; texto: string; fotos?: string[] }
+/** Registro do diário (o que aconteceu, o que observei), com fotos opcionais. `semData`: data aproximada, sem dia certo. */
+export interface Observacao { id: string; data: number; texto: string; fotos?: string[]; semData?: boolean }
 
-/** Série / corpo de trabalho. Guardada na tabela `projetos` (já existente no Supabase). */
+/** Série: conjunto de obras que compartilham uma investigação. Guardada na tabela `projetos` (já existente no Supabase). */
 export interface Serie extends Base {
   nome: string
   intencao?: string            // o que a série investiga
   descricao?: string
   ano?: string
-  status: 'ativa' | 'pausada' | 'concluida'
+  status?: 'ativa' | 'pausada' | 'concluida' // antigo: não aparece mais
   capa?: string                // id de Arquivo
   capaRecorte?: { x: number; y: number; zoom: number } // enquadramento da capa (não altera a foto)
+  fotos?: string[]             // galeria da série
+  ordemPecas?: string[]        // ordem manual das peças dentro da série
+  ordem?: number               // organização manual entre as séries
   observacoes: Observacao[]
   tags: string[]
 }
 
-/** Peça do Marcelo: obra ou estudo. Guardada na tabela `entrada` (já existente no Supabase). */
+/** Uma queima da peça (pode haver várias). */
+export interface QueimaPeca { id: string; temperatura?: string; atmosfera?: string; cones?: string; data?: string; obs?: string }
+/** Acontecimento na vida da obra depois de criada (exposição, publicação, coleção…). */
+export interface Acontecimento { id: string; tipo: string; titulo?: string; data?: string; local?: string; texto?: string; obsId?: string }
+export const TIPOS_ACONTECIMENTO = ['Exposição', 'Publicação', 'Localização', 'Coleção', 'Doação', 'Venda', 'Restauração', 'Reinterpretação', 'Outro'] as const
+
+/** Peça do Marcelo: obra, estudo ou fragmento do ateliê. Guardada na tabela `entrada` (já existente no Supabase). */
 export interface Peca extends Base {
   titulo: string
-  tipo: 'obra' | 'estudo'
-  serieId?: string
-  etapa: Etapa
-  fotos: string[]              // ids de Arquivo
+  tipo: 'obra' | 'estudo' | 'fragmento'
+  serieId?: string             // primeira série (compatibilidade com versões antigas)
+  serieIds?: string[]          // todas as séries da peça
+  etapa?: Etapa                // antigo: histórico, não aparece mais
+  emCriacao?: 0 | 1            // escolha do artista: manter perto da atenção agora
+  ordem?: number               // organização manual
+  fotos: string[]              // ids de Arquivo; a primeira é a capa
+  legendas?: Record<string, string> // legenda opcional por foto
   ano?: string
+  /* Materialidade (tudo opcional) */
   dimensoes?: string
+  peso?: string
   argila?: string
   tecnica?: string
-  superficie?: string          // esmaltes, engobes, óxidos usados
-  queima?: string
+  superficie?: string          // tratamento de superfície
+  esmaltes?: string
+  engobes?: string
+  pigmentos?: string
+  outrosMateriais?: string
+  queima?: string              // temperatura de queima (texto livre, antigo e atual)
+  atmosfera?: string
+  cones?: string
+  queimas?: QueimaPeca[]
+  obsTecnicas?: string
+  camposExtras?: { rotulo: string; valor: string }[]
   descricao?: string
-  destino?: string             // exposição, venda, acervo pessoal…
+  destino?: string             // antigo: aparece como acontecimento da Trajetória
+  trajetoria?: Acontecimento[]
   observacoes: Observacao[]
   tags: string[]
 }

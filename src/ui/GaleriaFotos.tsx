@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { ChevronLeft, ChevronRight, ImagePlus, Trash2, X } from 'lucide-react'
 import { salvarArquivo } from '../db/files'
 import { Foto } from './form'
+import { Zoom } from './Zoom'
 
 /** Botão que abre o seletor de fotos (câmera ou galeria) e devolve os ids salvos. */
 function useEscolherFotos(aoSalvar: (ids: string[]) => unknown) {
@@ -23,11 +24,12 @@ function useEscolherFotos(aoSalvar: (ids: string[]) => unknown) {
 }
 
 /** Visualizador em tela cheia: deslizar ou setas para trocar, Esc para fechar. */
-export function Visor({ fotos, inicio, onClose, onRemover, legenda }: {
-  fotos: string[]; inicio: number; onClose: () => void; onRemover?: (id: string) => unknown; legenda?: string
+export function Visor({ fotos, inicio, onClose, onRemover, legenda, legendas }: {
+  fotos: string[]; inicio: number; onClose: () => void; onRemover?: (id: string) => unknown; legenda?: string; legendas?: Record<string, string>
 }) {
   useFecharComVoltar(onClose)
   const [i, setI] = useState(inicio)
+  const [ampliado, setAmpliado] = useState(false)
   const toque = useRef<number | undefined>(undefined)
   const n = fotos.length
   const ir = (d: number) => setI((x) => (x + d + n) % n)
@@ -42,7 +44,7 @@ export function Visor({ fotos, inicio, onClose, onRemover, legenda }: {
   return createPortal(
     <div className="visor" role="dialog" aria-label="Foto ampliada" onClick={onClose}
       onTouchStart={(e) => { toque.current = e.touches[0].clientX }}
-      onTouchEnd={(e) => { if (toque.current == null) return; const d = e.changedTouches[0].clientX - toque.current; toque.current = undefined; if (Math.abs(d) > 50 && n > 1) ir(d < 0 ? 1 : -1) }}>
+      onTouchEnd={(e) => { if (toque.current == null || ampliado) return; const d = e.changedTouches[0].clientX - toque.current; toque.current = undefined; if (Math.abs(d) > 50 && n > 1) ir(d < 0 ? 1 : -1) }}>
       <div className="visor-topo" onClick={(e) => e.stopPropagation()}>
         <span>{n > 1 ? `${i + 1} de ${n}` : ''}</span>
         <div style={{ display: 'flex', gap: 6 }}>
@@ -50,8 +52,8 @@ export function Visor({ fotos, inicio, onClose, onRemover, legenda }: {
           <button className="visor-btn" aria-label="Fechar" onClick={onClose}><X size={20} /></button>
         </div>
       </div>
-      <div className="visor-img" onClick={(e) => e.stopPropagation()}><Foto id={fotos[i]} alt={legenda} style={{ objectFit: 'contain' }} /></div>
-      {legenda && <p className="visor-legenda">{legenda}</p>}
+      <div className="visor-img" onClick={(e) => e.stopPropagation()}><Zoom key={fotos[i]} onZoom={setAmpliado}><Foto id={fotos[i]} alt={legendas?.[fotos[i]] ?? legenda} style={{ objectFit: 'contain' }} /></Zoom></div>
+      {(legendas?.[fotos[i]] ?? legenda) && <p className="visor-legenda">{legendas?.[fotos[i]] ?? legenda}</p>}
       {n > 1 && <>
         <button className="visor-btn visor-ant" aria-label="Anterior" onClick={(e) => { e.stopPropagation(); ir(-1) }}><ChevronLeft size={24} /></button>
         <button className="visor-btn visor-prox" aria-label="Próxima" onClick={(e) => { e.stopPropagation(); ir(1) }}><ChevronRight size={24} /></button>

@@ -27,7 +27,7 @@ export function ArtistasParecidos({ ctx, fotos, titulo = 'Artistas parecidos' }:
   const ids = resultado?.itens ?? []
   const dados = useLiveQuery(async () => {
     const [as, os] = await Promise.all([db.artistas.bulkGet(ids.map((x) => x.artista)), db.obras.bulkGet(ids.map((x) => x.obra))])
-    return ids.map((_, i) => ({ a: as[i], o: os[i] })).filter((x): x is { a: Artista; o: Obra | undefined } => !!x.a && !x.a.excluido)
+    return ids.map((_, i) => ({ a: as[i], o: os[i] })).filter((x): x is { a: Artista; o: Obra | undefined } => !!x.a && !x.a.excluido).sort((x, y) => x.a.nome.localeCompare(y.a.nome, "pt-BR"))
   }, [ids.map((x) => x.artista + x.obra).join()])
 
   if (!minhas.length) return null
@@ -73,19 +73,19 @@ export function ArtistasParecidos({ ctx, fotos, titulo = 'Artistas parecidos' }:
         {resultado && !estado && <button className="btn sm" onClick={rodar}><ScanSearch size={14} />{desatualizado ? 'Atualizar (fotos novas)' : 'Comparar de novo'}</button>}
       </div>
       {!resultado && !estado && <>
-        <p className="faint" style={{ fontSize: 13 }}>Compara as suas fotos com as obras dos Estudos de artistas, pela forma, textura e cor.</p>
-        <button className="btn sm" style={{ marginTop: 8 }} onClick={rodar}><ScanSearch size={14} />Ver artistas parecidos</button>
+        <p className="faint" style={{ fontSize: 13 }}>Só roda quando você pede: compara as suas fotos com as obras dos Estudos de artistas, pela forma, textura e cor. São sugestões automáticas, separadas das conexões que você faz.</p>
+        <button className="btn sm" style={{ marginTop: 8 }} onClick={rodar}><ScanSearch size={14} />Procurar diálogos</button>
       </>}
       {estado && <p className="faint" style={{ fontSize: 13 }}>{estado.total ? `Comparando com as obras dos artistas: ${estado.lidas} de ${estado.total}…` : 'Lendo as suas fotos…'} A primeira vez demora; depois fica guardado no aparelho.</p>}
       {erro && <p className="faint" style={{ fontSize: 13 }}>{erro}</p>}
       {resultado && !estado && (dados?.length
-        ? <div className="art-parecidos-grade">{dados.map(({ a, o }) => (
+        ? <><p className="faint" style={{ fontSize: 12.5, margin: '0 0 10px' }}>Sugestão automática, sem ordem de importância. Para guardar um diálogo, use Conexões.</p><div className="art-parecidos-grade">{dados.map(({ a, o }) => (
           <Link key={a.id} to={`/biblioteca/artistas/${a.id}`} className="art-parecido">
             <span className="ph"><ImgObra o={o} alt={a.nome} /></span>
             <span className="t">{a.nome}</span>
             {(a.pais[0] || a.especialidade) && <span className="s">{[a.pais[0], a.especialidade].filter(Boolean).join(' · ')}</span>}
           </Link>
-        ))}</div>
+        ))}</div></>
         : dados && <p className="faint" style={{ fontSize: 13 }}>Nenhum artista com obras para comparar ainda.</p>)}
     </section>
   )
