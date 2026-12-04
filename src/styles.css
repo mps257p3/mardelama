@@ -2010,3 +2010,10 @@ dl.fx-resumo-l dd { margin: 0; }
 .mo-barra .mo-abas { margin: 0; position: static; padding: 0; min-width: 0; flex: 1 1 auto; }
 .peca-abrir { display: flex; justify-content: space-between; }
 .mo-barra { flex-wrap: nowrap; }
+
+/* Conexões com nota */
+.rel-meio { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.rel-nota { margin: 2px 0 0; font-family: var(--serif); font-style: italic; font-size: 15.5px; line-height: 1.35; color: var(--ink-2); cursor: text; white-space: pre-line; }
+.rel-nota-campo { font-size: 14px; margin-top: 4px; }
+.rel-acoes { display: flex; align-items: center; gap: 2px; }
+.lista .row .rel-meio > a { display: block; padding: 0; border: 0; min-height: 0; }
