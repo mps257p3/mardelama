@@ -74,9 +74,9 @@ export const GLOSSARIO: Termo[] = [
     def: 'Texturas e desenhos pressionados na argila mole com carimbos, rendas, folhas ou objetos.' },
   { id: 'decalque', termo: 'Decalque', cat: 'Técnicas',
     def: 'Imagem impressa em papel especial aplicada sobre o esmalte queimado e fixada numa terceira queima, de baixa temperatura.' },
-  { id: 'slip-trailing', termo: 'Pontilhado com bisnaga', original: 'slip trailing', cat: 'Técnicas', chaves: ['slip trailing', 'bisnaga', 'pontilhamento', 'pontilhado em relevo'], ver: ['engobe', 'terceira-queima'],
+  { id: 'slip-trailing', termo: 'Pontilhado com bisnaga', original: 'slip trailing', cat: 'Técnicas', chaves: ['slip trailing', 'bisnaga', 'pontilhamento', 'pontilhado em relevo', 'barbotina em relevo'], ver: ['engobe', 'terceira-queima'],
     def: 'Desenho em relevo feito apertando engobe, esmalte ou pasta por uma bisnaga de bico fino: pontos, linhas e contornos que ficam saltados na superfície.',
-    exemplos: ['Pontos coloridos sobre fundo fosco, fixados numa terceira queima: Biblioteca › Técnicas › Decoração › "Pontilhamento em relevo com terceira queima".'] },
+    exemplos: ['Pontos coloridos sobre fundo fosco, fixados numa terceira queima: Biblioteca › Técnicas › Decoração › "Pontilhamento em relevo com terceira queima".', 'Cordões de barbotina espessa amassados ainda úmidos, formando escamas: Biblioteca › Técnicas › Decoração › "Barbotina em relevo: textura em escamas".'] },
   { id: 'terceira-queima', termo: 'Terceira queima (terceiro fogo)', cat: 'Queima e fornos', chaves: ['terceira queima', 'terceiro fogo'], ver: ['decalque', 'slip-trailing'],
     def: 'Queima extra, em temperatura mais baixa (em geral 700 a 900 °C), sobre a peça já esmaltada e queimada, para fixar decalques, lustres, ouro ou pastas de cor que não aguentariam a alta temperatura.' },
 

@@ -206,7 +206,69 @@ const lixiviacao = [
   '<p>Dica: para guardar o resultado de cada esmalte, copie esta ficha nas notas do teste ou da receita na Esmaltaria.</p>',
 ].join('\n')
 
+export const GUIA_BARBOTINA_RELEVO = 'bib-guia-barbotina-relevo-escamas'
+
+const sec = (t: string, txt: string) => `<h4>${t}</h4>\n<p>${txt}</p>`
+const barbotinaRelevo = [
+  '<p><strong>Slip trailing · texturização em escamas</strong></p>',
+  '<p>Guia técnico de experimentação para decoração de superfícies cerâmicas. A técnica consiste em depositar cordões de barbotina espessa e deformá-los ainda úmidos para produzir relevos ritmados, semelhantes a escamas.</p>',
+  foto('/seed/tecnicas/barbotina-relevo-referencia.jpg', 'Referência fornecida: publicação de loveinpottery sobre Lyssandra Gallup (@lyssandragal). O frame mostra a deposição de cordões no torno.'),
+  sec('O que sabemos da referência', 'A legenda descreve barbotina de porcelana em faixas espessas, seguida de batidas suaves de cima para baixo para formar escamas sobrepostas. A formulação, ferramenta de pressão, temperaturas e tempos exatos não são informados. As orientações seguintes são um protocolo experimental de ateliê, não uma reprodução certificada do método da artista.'),
+  '<h3>Materiais e preparação</h3>',
+  sec('Materiais', 'Argila da peça; barbotina da mesma massa ou compatível; água; balança; recipiente com tampa; peneira de aproximadamente 60–80 mesh; bisnaga flexível com bico de 2–4 mm; torno ou bandeja giratória; espátula pequena arredondada ou ferramenta de silicone; plástico para secagem; placas de teste.'),
+  sec('Escolha da massa', 'Comece usando a mesma argila da peça para reduzir diferenças de retração. Porcelana pode produzir detalhes finos, mas sobre grés ou terracota exige testes de aderência, retração e compatibilidade de queima. Não presuma que duas massas de mesma faixa térmica sejam compatíveis.'),
+  sec('Receita inicial de barbotina', 'Para um lote pequeno, use 100 g de argila seca da mesma massa e 35 g de água como ponto de partida. Deixe hidratar em recipiente fechado, misture e acrescente água em incrementos de 2–5 g até obter extrusão contínua. A quantidade real depende da massa. Alternativamente, use aparas úmidas limpas e ajuste com pouca água. Peneire antes de carregar a bisnaga.'),
+  sec('Consistência desejada', 'A barbotina deve sair sem esforço excessivo, formar um cordão arredondado e manter o relevo sem escorrer. Se rachar ao sair, hidrate e misture; se achatar imediatamente, deixe perder água ou incorpore barbotina mais concentrada. Evite adicionar defloculante sem testes: pode alterar a fluidez e o comportamento de secagem.'),
+  sec('Segurança', 'Evite poeira de sílica: prefira manipulação úmida, limpeza com pano molhado e nunca varra resíduos secos. Não use utensílios de cozinha. Identifique os recipientes.'),
+  '<h3>Aplicação dos cordões</h3>',
+  sec('1. Prepare a superfície', 'Use uma peça em ponto de couro macio, firme o suficiente para não deformar sob pressão. A superfície deve estar limpa, sem poeira ou água livre. Se estiver muito seca, não tente compensar encharcando-a: prepare outra amostra.'),
+  sec('2. Teste a bisnaga', 'Elimine bolhas de ar e faça um cordão em uma placa da mesma massa. Comece com 2–4 mm de largura e aproximadamente 1–2 mm de altura; são dimensões de ensaio, não especificações da artista.'),
+  sec('3. Centralize e gire', 'Posicione a peça no torno ou bandeja. Gire lentamente, mantenha o bico próximo da superfície sem raspar e pressione a bisnaga de forma constante. Apoie a mão para estabilizar a distância. Faça uma volta completa, alivie a pressão e una discretamente as pontas.'),
+  sec('4. Construa as faixas', 'Comece na região inferior e avance para cima, se isso facilitar o acesso. Faça cordões paralelos com espaçamento inicial de 3–6 mm entre centros, ajustando conforme a largura. Evite sobrecarregar a parede. Em peças grandes, trabalhe por setores para manter a umidade.'),
+  sec('5. Aguarde o ponto de manipulação', 'O cordão deve perder o brilho excessivamente molhado, mas continuar plástico. Teste com a ferramenta: a marca deve permanecer sem arrancar material nem grudar demais. O tempo depende da umidade, espessura e ambiente; não há intervalo universal.'),
+  '<h3>Formação das escamas</h3>',
+  sec('6. Pressione de cima para baixo', 'Com o torno parado, use a ponta arredondada de uma espátula ou silicone. Toque a parte superior do cordão e faça uma pressão curta para baixo, deslocando levemente a barbotina. Repita ao redor da peça. Experimente alternar a posição das marcas entre fileiras para obter sobreposição visual.'),
+  foto('/seed/tecnicas/barbotina-relevo-esquema.png', 'Cordões paralelos → marcas alternadas. Esquema conceitual do padrão, não desenho extraído do vídeo.'),
+  sec('7. Controle a pressão', 'Use força suficiente para deformar o relevo, mas não para atingir a parede da peça. Limpe a ferramenta entre marcas. Se a barbotina estiver grudando, aguarde um pouco; se estiver rasgando, a superfície pode ter secado demais.'),
+  sec('Variações', 'Pressões verticais criam escamas; marcas diagonais sugerem penas; alternância de largura cria ritmos orgânicos. Teste também cordões descontínuos, texturas localizadas e áreas lisas de contraste. Não adicione água diretamente sobre os relevos recém-formados.'),
+  '<h3>Secagem, queima e esmaltação</h3>',
+  sec('Secagem', 'Cubra frouxamente com plástico e mantenha longe de sol, vento e aquecedores. Abra a cobertura progressivamente para igualar a perda de umidade entre corpo e relevo. Peças espessas podem exigir vários dias ou mais. Só queime quando completamente secas; a estabilidade da massa em pesagens sucessivas é um indicador auxiliar.'),
+  sec('Primeira queima', 'Siga a curva de biscoito indicada para a massa. Como exemplo, muitas massas de alta temperatura aceitam biscoito na faixa de 900–1000 °C, mas confirme com o fabricante. Use aquecimento inicial conservador e ventilação adequada do forno; não queime peças ainda úmidas.'),
+  sec('Esmaltação', 'Esmaltes translúcidos ou reativos podem destacar depressões e bordas. Esmaltes muito opacos ou espessos podem ocultar o desenho. Aplique camadas controladas por pincel, banho ou pulverização em cabine apropriada. Evite acúmulo excessivo entre escamas e mantenha margem sem esmalte no pé.'),
+  sec('Queima final', 'Para o trabalho em alta temperatura do ateliê, 1200–1280 °C é uma faixa de interesse, não uma curva universal. Escolha somente a temperatura compatível com corpo, barbotina, esmalte e limite do forno. Use cones testemunha para verificar o trabalho térmico. Em esmaltes fluidos, utilize placa de proteção adequada.'),
+  sec('Uso alimentar', 'A textura pode dificultar a higienização. Para louça funcional, prefira relevos externos e interior liso, com esmalte apropriado e validado no conjunto final. Não considere uma peça segura apenas pela temperatura de queima ou pelo rótulo do esmalte.'),
+  '<h3>Diagnóstico e testes</h3>',
+  tabela(['Problema', 'Causa provável e ajuste'], [
+    ['Cordão escorre', 'Barbotina muito fluida ou aplicação excessiva. Aumente a concentração e reduza o diâmetro.'],
+    ['Relevo se desprende', 'Diferença de umidade ou retração, superfície seca ou incompatibilidade. Teste a mesma massa e seque lentamente.'],
+    ['Rachaduras no relevo', 'Espessura excessiva ou secagem desigual. Reduza o volume e proteja a peça durante a secagem.'],
+    ['Marcas pouco definidas', 'Pressão precoce, barbotina fluida ou ferramenta inadequada. Aguarde o ponto plástico e ajuste o formato.'],
+    ['Esmalte esconde a textura', 'Camada excessiva ou opacidade alta. Compare espessuras e esmaltes translúcidos.'],
+    ['Bolhas ou falhas no esmalte', 'Podem envolver aplicação, gases da massa e curva de queima. Compare com amostra lisa de controle.'],
+  ]),
+  sec('Matriz de ensaios', 'Faça seis placas com a mesma massa: três larguras de cordão (2, 3 e 4 mm), cada uma em dois pontos de manipulação (mais úmido e mais firme). Mantenha as demais variáveis constantes. Após selecionar a melhor textura, teste três esmaltes em amostras equivalentes, incluindo uma região sem esmalte.'),
+  '<h3>Ficha para o aplicativo</h3>',
+  sec('Cadastro', 'Nome: Barbotina em relevo (Slip Trailing). Variação: textura em escamas. Categoria: decoração e texturização. Estágio: ponto de couro macio. Dificuldade: intermediária. Queima: conforme sistema cerâmico utilizado.'),
+  sec('Campos de registro', 'Código da amostra; data; massa do corpo; composição da barbotina; proporção de água; diâmetro do bico; largura e altura do cordão; espaçamento; ferramenta; intervalo até manipulação; condições de secagem; curva de biscoito; esmalte e número de camadas; curva final e cone testemunha.'),
+  sec('Registro fotográfico', 'Fotografe a peça após aplicação, após pressão, completamente seca, após biscoito e após esmaltação final. Use luz lateral para destacar relevos e uma régua para comparar dimensões. Registre rachaduras, aderência, definição, escorrimento e resultado tátil.'),
+  sec('Critérios de aprovação', 'Relevo firme, sem desprendimentos ou rachaduras; padrão definido; ausência de defeitos relevantes após a queima; esmalte sem escorrer até a base. Para uso funcional, acrescente os critérios de higiene e segurança pertinentes.'),
+  sec('Termos para pesquisa', 'Slip trailing; porcelain slip texturing; textured slip decoration; thick slip decoration; slip scale texture. Os últimos termos são descrições úteis para busca, não necessariamente nomes de técnicas formalmente padronizados.'),
+  sec('Referência e limites', 'Publicação de loveinpottery sobre Lyssandra Gallup, fornecida em captura de tela pelo usuário. Perfil: <a href="https://www.instagram.com/lyssandragal/" target="_blank" rel="noreferrer">instagram.com/lyssandragal</a>. Não houve consulta ao vídeo completo nem validação prática deste protocolo. As proporções e dimensões sugeridas são pontos de partida experimentais.'),
+].join('\n')
+
 export async function semearGuias() {
+  if (!(await db.ajustes.get('seed-guia-barbotina-relevo-v1'))) {
+    if (!(await db.conteudos.get(GUIA_BARBOTINA_RELEVO))) {
+      const t = Date.UTC(2026, 11, 4, 15, 45)
+      await db.conteudos.add({
+        id: GUIA_BARBOTINA_RELEVO, criadoEm: t, atualizadoEm: t, excluido: 0, favorito: 0,
+        titulo: 'Barbotina em relevo: textura em escamas', categoria: 'Técnicas de decoração', formato: 'texto', corpo: barbotinaRelevo, arquivos: [],
+        autor: 'Protocolo experimental · referência: Lyssandra Gallup (@lyssandragal)',
+        tags: ['barbotina', 'slip trailing', 'relevo', 'escamas', 'textura', 'bisnaga', 'porcelana', 'decoração'],
+      })
+    }
+    await db.ajustes.put({ chave: 'seed-guia-barbotina-relevo-v1', valor: true })
+  }
   if (!(await db.ajustes.get('seed-guia-lixiviacao-v1'))) {
     if (!(await db.conteudos.get(GUIA_LIXIVIACAO))) {
       const t = Date.UTC(2026, 11, 3, 17)
