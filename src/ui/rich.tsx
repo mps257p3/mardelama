@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Bold, Italic, Heading2, List, Quote, Link2, Eraser } from 'lucide-react'
 
 /** Remove scripts e atributos de evento de HTML colado. */
@@ -33,4 +34,13 @@ export function TextoRico({ value, onChange, placeholder }: { value: string; onC
   )
 }
 
-export const Prosa = ({ html }: { html: string }) => <div className="prosa" dangerouslySetInnerHTML={{ __html: limparHtml(html) }} />
+/** Texto formatado. Links internos (href começando com "/") abrem dentro do app, sem recarregar a página. */
+export function Prosa({ html }: { html: string }) {
+  const nav = useNavigate()
+  return <div className="prosa" dangerouslySetInnerHTML={{ __html: limparHtml(html) }} onClick={(e) => {
+    const a = (e.target as HTMLElement).closest('a')
+    const href = a?.getAttribute('href')
+    if (!href || !href.startsWith('/') || href.startsWith('//') || e.metaKey || e.ctrlKey || e.shiftKey) return
+    e.preventDefault(); nav(href)
+  }} />
+}
