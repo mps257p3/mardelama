@@ -256,7 +256,87 @@ const barbotinaRelevo = [
   sec('Referência e limites', 'Publicação de loveinpottery sobre Lyssandra Gallup, fornecida em captura de tela pelo usuário. Perfil: <a href="https://www.instagram.com/lyssandragal/" target="_blank" rel="noreferrer">instagram.com/lyssandragal</a>. Não houve consulta ao vídeo completo nem validação prática deste protocolo. As proporções e dimensões sugeridas são pontos de partida experimentais.'),
 ].join('\n')
 
+export const GUIA_REFRATARIOS = 'bib-guia-protecao-placas-refratarias'
+
+const p = (t: string) => `<p>${t}</p>`
+const lk = (href: string, t: string) => `<a href="${href}" target="_blank" rel="noreferrer">${t}</a>`
+const refratarios = [
+  '<p><strong>Técnicas para evitar a aderência de esmaltes durante a queima</strong></p>',
+  p('Guia de ateliê para alta temperatura: 1.200 a 1.280 °C.'),
+  p('Durante a queima, o esmalte se transforma em uma fase vítrea capaz de escorrer, penetrar nos poros da placa e reagir com o material refratário. Ao esfriar, pode unir a peça à prateleira, arrancar fragmentos ou comprometer sua resistência.'),
+  '<h3>1. Preparação da peça</h3>',
+  p('Limpe completamente o pé e todas as superfícies que entrarão em contato com a placa. Use esponja úmida e confira se não restaram partículas de esmalte. Uma faixa inicial de 5 a 10 mm sem esmalte pode servir para esmaltes estáveis; aumente conforme os resultados dos testes de fluidez. Não existe margem universal segura.'),
+  p('Controle a espessura da aplicação, especialmente em sobreposições e relevos. Evite acúmulos próximos à base. A cera de reserva (wax resist) facilita a limpeza, mas queima no forno e não constitui uma barreira contra esmalte fundido.'),
+  '<h3>2. Testes de escorrimento</h3>',
+  p('Faça corpos de prova verticais com a mesma massa, espessura de esmalte e ciclo previstos para a obra. Coloque-os sobre bases coletoras. Registre temperatura, cone pirométrico, patamar, aplicação e distância percorrida pelo esmalte. Repita quando alterar a receita ou a curva de queima.'),
+  p('O calor acumulado, a viscosidade do esmalte e a geometria da peça influenciam o escorrimento. Um esmalte estável em uma queima pode se tornar mais fluido em outra.'),
+  '<h3>Engobe de muratura e kiln wash</h3>',
+  p('O kiln wash é uma camada refratária de sacrifício que separa a placa do esmalte. No Brasil, um produto equivalente é vendido como engobe de muratura para placas e mobiliário de forno.'),
+  '<h3>3. Qual muratura comprar?</h3>',
+  p(`Engobe de Muratura – em pó para preparo, Oxid Produtos Cerâmicos. O fornecedor informa uso até 1.300 °C, especificamente para placas, suportes e móveis de forno. A versão pronta para aplicação informa caulim, alumina e bentonita como componentes. As proporções não são divulgadas.`),
+  p('Não confundir com argamassa de assentamento, cimento refratário ou engobe industrial para verso de revestimentos. A denominação muratura, isoladamente, não garante adequação. Exija indicação expressa para proteção de placas e temperatura compatível.'),
+  '<h4>Preparo e aplicação</h4>',
+  p('Para o produto em pó citado, misture 1 kg de pó com 1,2 kg de água (ou 100 g com 120 g). Homogeneíze e mantenha a suspensão agitada. Aplique duas a três demãos finas com pincel, secando entre elas. Deixe secar totalmente ao ar; o fornecedor não exige pré-queima.'),
+  p('Aplique na face superior da placa, deixando uma margem junto às bordas. Não revista a face inferior, resistências ou paredes do forno. Em placas de carbeto, confirme antes se o fabricante permite revestimento.'),
+  p('Inspecione a cada queima. Remova áreas soltas e resíduos antes de retocar. Evite acumular camadas grossas, que podem descascar e contaminar as obras. O revestimento não garante proteção contra grandes poças de esmalte.'),
+  '<h3>4. Kiln wash preparado no ateliê</h3>',
+  p('Uma formulação experimental sem adição de sílica livre é: 50% alumina calcinada, 25% caulim calcinado e 25% caulim cru, em massa seca. Para 200 g: 100 g, 50 g e 50 g, respectivamente. Não é a fórmula comercial da muratura.'),
+  tabela(['Material', '%', 'Para 200 g'], [
+    ['Alumina calcinada', '50%', '100 g'],
+    ['Caulim calcinado', '25%', '50 g'],
+    ['Caulim cru', '25%', '50 g'],
+  ]),
+  p('Adicione água aos poucos até obter suspensão pincelável. O caulim cru auxilia a aderência; o calcinado reduz a retração de secagem. Teste primeiro em uma pequena placa compatível, verificando descascamento, aderência e facilidade de remoção após a queima. Não há garantia de desempenho para toda combinação de esmalte e refratário.'),
+  '<h3>5. Bases coletoras (kiln cookies)</h3>',
+  p('Use discos ou pequenas bandejas de massa refratária compatível com a temperatura de trabalho, previamente secos e queimados conforme a massa. Devem ser maiores que a projeção da peça, com margem suficiente para recolher o esmalte. Uma borda elevada ajuda a conter volumes maiores.'),
+  p('Aplique proteção compatível na superfície coletora, quando indicado. A base é sacrificável: se o esmalte aderir, perde-se o coletor em vez da prateleira. Para esmaltes cristalinos ou muito fluidos, prefira bandejas dedicadas com capacidade de contenção adequada.'),
+  '<h3>6. Separadores e suportes</h3>',
+  p('Em aplicações especiais, pequenas porções de massa refratária rica em alumina (wadding) podem separar superfícies sem esmalte. Teste a formulação e a estabilidade. Não use como solução para apoiar diretamente grandes superfícies esmaltadas. Suportes de alta temperatura podem deformar ou marcar a peça; confirme sua classificação e carga admissível.'),
+  '<h3>7. Escolha do refratário</h3>',
+  p('Placas de carbeto de silício (SiC) oferecem boa resistência mecânica, condutividade térmica e estabilidade. Algumas versões densas, de baixa porosidade, permitem remover respingos de esmalte com maior facilidade. Isso não significa que todo carbeto seja antiaderente: esmaltes podem aderir ou atacar quimicamente a superfície.'),
+  p('Antes da compra, confirme o tipo de SiC, a porosidade, a temperatura máxima, a capacidade de carga, a indicação para forno elétrico e a necessidade de kiln wash. Não aplique revestimento em placas cujo fabricante o desaconselha.'),
+  '<blockquote><strong>Atenção:</strong> o SiC pode conduzir eletricidade. Nunca permita contato com resistências e respeite os afastamentos do fabricante do forno. Distribua as cargas e alinhe os suportes entre prateleiras.</blockquote>',
+  '<h3>8. Limpeza e segurança</h3>',
+  p('Espere o resfriamento completo. Desligue o forno antes de manipular o interior. Remova respingos apenas com métodos autorizados pelo fabricante, sem golpes fortes. Não force uma peça aderida nem use choque térmico para soltá-la.'),
+  p('Evite lixamento a seco, ar comprimido e varrição de poeira. Use limpeza úmida quando compatível, proteção ocular, respirador adequado ao particulado (PFF2 ou superior conforme avaliação de risco) e controle de poeira. Consulte a ficha de segurança dos produtos. Se houver trinca profunda, perda de seção ou deformação, retire a placa de serviço.'),
+  '<h3>Escolha da técnica e rotina de queima</h3>',
+  tabela(['Situação', 'O que usar'], [
+    ['Esmalte estável', 'Pé limpo, margem sem esmalte e placa protegida conforme indicação do fabricante.'],
+    ['Esmalte novo ou sobreposição', 'Teste vertical, base coletora e proteção da prateleira.'],
+    ['Esmalte cristalino ou escorrimento intencional', 'Coletor dedicado com borda, dimensionado para o volume esperado; não dependa apenas de muratura ou carbeto.'],
+    ['Placa de carbeto de baixa aderência', 'Siga a orientação específica do fabricante e use coletor para experiências de maior risco.'],
+  ]),
+  '<h3>Checklist antes de fechar o forno</h3>',
+  '<ol>',
+  '<li>Pés limpos e margem sem esmalte conferida.</li>',
+  '<li>Placas íntegras, secas e com proteção em bom estado.</li>',
+  '<li>Coletores sob peças experimentais.</li>',
+  '<li>Suportes estáveis e afastamentos corretos.</li>',
+  '<li>Curva de queima e cones adequados ao esmalte e à massa.</li>',
+  '</ol>',
+  '<h3>Referências e limites</h3>',
+  p('As instruções comerciais de muratura foram verificadas nas páginas do fornecedor abaixo. A receita caseira e as margens de segurança são pontos de partida experimentais, não especificações certificadas. A ficha técnica do forno e das placas prevalece.'),
+  ul([
+    lk('https://oxid.com.br/products/engobe-de-muratura', 'Oxid — Engobe de Muratura em pó'),
+    lk('https://oxid.com.br/products/engobe-de-muratura-pronto-para-aplicacao', 'Oxid — Engobe de Muratura pronto'),
+    lk('https://www.quartzolit.weber/files/br/2018-01/refratrio_quartzolit.pdf', 'Quartzolit — boletim de argamassa refratária') + ' (exemplo de produto inadequado para esta finalidade)',
+  ]),
+  '<blockquote>Relacionado: para o teste do esmalte depois da queima, veja Técnicas › Testes de esmalte › "Teste caseiro de lixiviação".</blockquote>',
+].join('\n')
+
 export async function semearGuias() {
+  if (!(await db.ajustes.get('seed-guia-refratarios-v1'))) {
+    if (!(await db.conteudos.get(GUIA_REFRATARIOS))) {
+      const t = Date.UTC(2026, 11, 4, 22, 15)
+      await db.conteudos.add({
+        id: GUIA_REFRATARIOS, criadoEm: t, atualizadoEm: t, excluido: 0, favorito: 0,
+        titulo: 'Proteção das placas refratárias', categoria: 'Forno', formato: 'texto', corpo: refratarios, arquivos: [],
+        autor: 'Mar de Lama · Caderno técnico',
+        tags: ['placas refratárias', 'prateleira', 'kiln wash', 'engobe de muratura', 'muratura', 'escorrimento', 'kiln cookies', 'carbeto de silício', 'forno'],
+      })
+    }
+    await db.ajustes.put({ chave: 'seed-guia-refratarios-v1', valor: true })
+  }
   if (!(await db.ajustes.get('seed-guia-barbotina-relevo-v1'))) {
     if (!(await db.conteudos.get(GUIA_BARBOTINA_RELEVO))) {
       const t = Date.UTC(2026, 11, 4, 15, 45)

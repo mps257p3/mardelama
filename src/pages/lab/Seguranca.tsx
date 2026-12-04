@@ -23,6 +23,7 @@ const SECOES: { t: string; itens: React.ReactNode[] }[] = [
     'Luvas para esmalte líquido, óxidos e conservantes.',
     'Óculos de proteção.',
     'Ventilação e exaustão no ateliê, inclusive do forno durante a queima.',
+    'Ao limpar placas e respingos do forno: nada de lixar a seco, ar comprimido ou vassoura. Limpeza úmida, óculos e respirador PFF2 ou superior.',
   ] },
   { t: 'Conservantes', itens: [
     'Conservantes industriais usados em esmaltes líquidos podem causar sensibilização na pele.',
@@ -37,7 +38,7 @@ const SECOES: { t: string; itens: React.ReactNode[] }[] = [
     <><b>Não descarte resíduos de esmalte na rede de esgoto.</b></>,
     'Deixe a água de lavagem decantar, reaproveite a água limpa de cima e deixe o sedimento secar.',
     'Destine o sedimento seco conforme a orientação local para resíduos.',
-    'Proteja as placas do forno contra escorrimentos com placas de proteção ou bolachas.',
+    <>Proteja as placas do forno contra escorrimentos com placas de proteção ou bolachas. Passo a passo: <Link to="/biblioteca/bib-guia-protecao-placas-refratarias">Proteção das placas refratárias</Link>.</>,
   ] },
 ]
 
