@@ -1913,3 +1913,9 @@ dl.fx-resumo-l dd { margin: 0; }
 .ref2-obra-est .nome { font-size: 13px; font-weight: 600; color: var(--ink); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ref2-obra-est .tit { font-size: 12px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .visor-artista { background: none; border: 0; padding: 0; color: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Técnicas: lista em grupos por tema */
+.grupo-tema { margin-top: 22px; }
+.grupo-tema-head { margin-bottom: 4px; align-items: baseline; }
+.grupo-tema-head h3 { font-size: 22px; }
+.grupo-tema-head .faint { font-size: 12.5px; }
