@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { AlertTriangle, ArrowUpRight, BookOpen, FileText, Heart, ImagePlus, Link2, Plus, Search, Video } from 'lucide-react'
-import { db } from '../../db/schema'
+import { db, type Conteudo } from '../../db/schema'
 import { secaoDaCategoria, secaoPorSlug, type SecaoBib } from '../../lib/biblioteca'
 import { normaliza, textoBusca } from '../../lib/filtros'
 import { Foto } from '../../ui/form'
@@ -83,6 +83,15 @@ export default function SecaoBiblioteca({ slug: slugFixo }: { slug?: string }) {
   const lista = useMemo(() => (itens ?? []).filter((c) => (!cat || c.categoria === cat) && (!fav || c.favorito) &&
     (!q || textoBusca(c.titulo, c.autor, c.tags, semHtml(c.corpo), c.url).includes(normaliza(q)))), [itens, q, cat, fav])
   const catNova = cat ?? s.cats[0]
+  // seções com temas (Técnicas): em "Tudo", sem busca, a lista vem em grupos por tema
+  const agrupar = !!s.temas && !cat && !q && !fav && cats.length > 1
+  const item = (c: Conteudo) => { const I = ICONE[c.formato] ?? BookOpen; return (
+    <Link key={c.id} to={`/biblioteca/${c.id}`}>
+      <MiniConteudo fotos={c.fotos} corpo={c.corpo} I={I} />
+      <div><div className="t">{c.titulo}</div><div className="s">{[agrupar ? '' : s.temas?.[c.categoria] ?? c.categoria, c.autor].filter(Boolean).join(' · ')}</div>
+        {c.corpo && <div className="s" style={{ marginTop: 4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{semHtml(c.corpo.replace(/<h[1-6][^>]*>[\s\S]*?<\/h[1-6]>/g, ' ')).slice(0, 220)}</div>}</div>
+      <div className="r">{c.favorito ? <Heart size={13} fill="currentColor" /> : c.arquivos.length ? `${c.arquivos.length} arq.` : ''}</div>
+    </Link>) }
 
   return (
     <div className="page bib">
@@ -101,16 +110,15 @@ export default function SecaoBiblioteca({ slug: slugFixo }: { slug?: string }) {
         <button className={'chip' + (!cat ? ' on' : '')} onClick={() => setCat(undefined)}>Tudo</button>
         {cats.map(([c, n]) => <button key={c} className={'chip' + (cat === c ? ' on' : '')} onClick={() => setCat(cat === c ? undefined : c)}>{s.temas?.[c] ?? c}<span style={{ opacity: .6 }}>{n}</span></button>)}
       </div>}
-      <div className="lista">
-        {lista.map((c) => { const I = ICONE[c.formato] ?? BookOpen; return (
-          <Link key={c.id} to={`/biblioteca/${c.id}`}>
-            <MiniConteudo fotos={c.fotos} corpo={c.corpo} I={I} />
-            <div><div className="t">{c.titulo}</div><div className="s">{[s.temas?.[c.categoria] ?? c.categoria, c.autor].filter(Boolean).join(' · ')}</div>
-              {c.corpo && <div className="s" style={{ marginTop: 4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{semHtml(c.corpo.replace(/<h[1-6][^>]*>[\s\S]*?<\/h[1-6]>/g, ' ')).slice(0, 220)}</div>}</div>
-            <div className="r">{c.favorito ? <Heart size={13} fill="currentColor" /> : c.arquivos.length ? `${c.arquivos.length} arq.` : ''}</div>
-          </Link>) })}
+      {agrupar ? cats.map(([c, n]) => (
+        <section key={c} className="grupo-tema">
+          <div className="secao-head grupo-tema-head"><h3>{s.temas?.[c] ?? c}</h3><span className="faint">{n} {n === 1 ? 'guia' : 'guias'}</span></div>
+          <div className="lista">{lista.filter((x) => x.categoria === c).map(item)}</div>
+        </section>
+      )) : <div className="lista">
+        {lista.map(item)}
         {itens && lista.length === 0 && <div className="empty"><span className="serif">Nada por aqui ainda.</span><span>Guarde textos, links, livros, vídeos e PDFs sobre {s.nome.toLowerCase()}.</span></div>}
-      </div>
+      </div>}
     </div>
   )
 }
