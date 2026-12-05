@@ -324,7 +324,113 @@ const refratarios = [
   '<blockquote>Relacionado: para o teste do esmalte depois da queima, veja Técnicas › Testes de esmalte › "Teste caseiro de lixiviação".</blockquote>',
 ].join('\n')
 
+export const GUIA_DESENHO_FIXACAO = 'bib-guia-desenho-biscoito-fixacao'
+
+const desenhoFixacao = [
+  '<p><strong>Lápis cerâmicos, gizes, pigmentos secos e uso experimental de laquê antes da esmaltação.</strong></p>',
+  '<h3>1. Princípio da técnica</h3>',
+  p('A superfície porosa da cerâmica biscoitada permite desenhar diretamente com materiais secos. O atrito deposita partículas nos poros e nas irregularidades da argila. Entretanto, o desenho pode borrar durante o manuseio, a imersão ou a aplicação de esmalte com pincel.'),
+  p('O spray fixador de cabelo (laquê) pode formar uma película orgânica fina que reduz o deslocamento dessas partículas. Trata-se de uma adaptação experimental de ateliê, não de um produto formulado ou validado para queima cerâmica.'),
+  '<blockquote><strong>Fixar não é vitrificar:</strong> o laquê protege provisoriamente o traço antes da queima. A permanência da cor depende da composição do material de desenho, da atmosfera, da temperatura e da interação com o esmalte. A película orgânica tende a se decompor durante o aquecimento.</blockquote>',
+  '<h3>2. Possibilidades expressivas</h3>',
+  p('A técnica permite explorar hachuras, contornos, manchas, sobreposição de cores, pontilhismo e marcas gestuais. A textura do biscoito participa do desenho: superfícies ásperas produzem traços fragmentados; superfícies lisas favorecem linhas contínuas. O esmalte transparente pode intensificar as cores, mas também alterar a nitidez e o contraste.'),
+  p('Em esculturas, pode-se combinar áreas de argila aparente, desenhos sob esmalte e regiões sem cobertura. A superfície não precisa reproduzir a aparência de um desenho sobre papel: a transformação durante a queima é parte do resultado.'),
+  '<h3>3. O que acontece com cada material</h3>',
+  p('<strong>Lápis comum (grafite).</strong> Contém principalmente grafite e, em muitos casos, argila e outros aditivos. Em queima elétrica oxidante, o carbono tende a oxidar e desaparecer. Podem restar resíduos minerais ou marcas indiretas; não é um meio confiável para obter desenho preto permanente. É útil para esboços que se deseja eliminar na queima.'),
+  p('<strong>Lápis de cor convencional.</strong> Pode conter pigmentos orgânicos, ceras e cargas. O resultado após a queima é imprevisível e não deve ser considerado equivalente ao de um lápis cerâmico.'),
+  p('<strong>Lápis cerâmico (underglaze pencil).</strong> Contém pigmentos ou compostos inorgânicos adequados à cerâmica, além de cargas e aglutinantes. A parte orgânica se decompõe e a fração mineral pode permanecer, reagir ou se incorporar ao esmalte. A cor e a definição dependem da faixa de queima indicada pelo fabricante.'),
+  p('<strong>Giz de cera cerâmico (underglaze crayon).</strong> O veículo ceroso é eliminado durante a queima; o pigmento mineral pode permanecer. Antes da queima, a cera pode repelir esmaltes aquosos, causando falhas de cobertura. O laquê não necessariamente elimina essa repelência.'),
+  p('<strong>Pastel cerâmico e pigmentos secos.</strong> Podem produzir efeitos de esfumaçado e gradação, mas são especialmente suscetíveis ao deslocamento. Utilize produtos formulados para cerâmica e evite dispersar pós respiráveis.'),
+  p('<strong>Óxidos metálicos.</strong> Podem produzir cores intensas, mas não são intercambiáveis com pigmentos comerciais. Podem reagir com o esmalte, difundir, volatilizar parcialmente ou alterar a fusão. Não manipule pós sem controles adequados de exposição.'),
+  '<h3>4. Alta temperatura</h3>',
+  p('Para 1.200 a 1.280 °C, confirme a faixa de cones do lápis, giz e esmalte. Temperatura isolada não equivale a cone: tempo e velocidade de aquecimento também determinam o trabalho térmico. Pigmentos de baixa temperatura podem desbotar, mudar de cor ou dissolver no esmalte. Use cones testemunha e teste cada combinação.'),
+  '<h3>5. Procedimento de aplicação</h3>',
+  '<ol>',
+  '<li>Prepare uma peça biscoitada, íntegra e seca. Remova a poeira com método úmido adequado e deixe secar completamente. Evite lixar a seco.</li>',
+  '<li>Faça o desenho com lápis ou giz cerâmico compatível com a queima final. Varie pressão e densidade do traço. Evite tocar nas áreas desenhadas.</li>',
+  '<li>Escolha, para teste, laquê incolor de composição simples, sem glitter, óleos ou silicones adicionados, quando possível. Consulte a ficha de segurança. Não existe garantia de compatibilidade apenas por ser incolor.</li>',
+  '<li>Em área ventilada e longe de fontes de ignição, pulverize uma névoa leve a cerca de 25 a 30 cm, como ponto de partida experimental. Não encharque.</li>',
+  '<li>Deixe secar conforme o produto. Se necessário, teste uma segunda camada fina em amostra separada. A película não deve ficar espessa ou pegajosa.</li>',
+  '<li>Aplique o esmalte transparente compatível. Evite esfregar o pincel sobre o desenho. Observe se o líquido molha a superfície uniformemente ou forma gotas e áreas repelidas.</li>',
+  '<li>Deixe a peça secar. Queime segundo a curva adequada à massa e ao esmalte, com exaustão apropriada e cones testemunha. Não introduza peças ainda úmidas de solvente no forno.</li>',
+  '<li>Após resfriamento completo, examine cor, nitidez, cobertura, bolhas e aderência. Fotografe antes e depois para comparação.</li>',
+  '</ol>',
+  '<h3>6. Formas de esmaltar</h3>',
+  ul([
+    '<strong>Pincel:</strong> use pincel macio, pouca pressão e evite repassar regiões ainda úmidas.',
+    '<strong>Imersão:</strong> reduz o atrito mecânico, mas pode arrastar pigmentos e contaminar o banho. Separe uma pequena porção para teste.',
+    '<strong>Pulverização:</strong> pode preservar melhor o traço, porém exige cabine de aspiração apropriada e proteção respiratória adequada ao esmalte; não pulverize esmaltes em ambiente doméstico aberto.',
+  ]),
+  '<h3>7. Alternativas ao laquê</h3>',
+  ul([
+    '<strong>CMC (carboximetilcelulose):</strong> aglutinante usado em preparações cerâmicas. Uma solução diluída pode ajudar a fixar pigmentos, mas a água pode deslocar o desenho e o excesso de CMC interfere na secagem e na queima. Não há concentração universal para esta aplicação.',
+    '<strong>Goma arábica:</strong> aglutinante solúvel em água. Pode ser testada em película fina, com os mesmos cuidados de molhamento e decomposição orgânica.',
+    '<strong>Fixador artístico:</strong> formulado para papel, carvão ou pastel; não necessariamente para forno. Consulte a composição e trate como material experimental, tal como o laquê.',
+    '<strong>Sem fixador:</strong> pode funcionar com lápis cerâmico de boa aderência e esmaltação cuidadosa. É o controle indispensável para descobrir se o fixador realmente traz benefício.',
+    '<strong>Meio cerâmico comercial:</strong> quando o fabricante oferece um fixador ou meio compatível com seu pigmento, prefira seguir suas instruções técnicas.',
+  ]),
+  '<h3>8. Defeitos e diagnóstico</h3>',
+  tabela(['Defeito', 'Causas prováveis e o que fazer'], [
+    ['Traço borrado', 'Excesso de atrito, fixação insuficiente ou dissolução/difusão no esmalte fundido. Compare fotos antes e depois da esmaltação.'],
+    ['Retração do esmalte (crawling)', 'Regiões descobertas com bordas de esmalte acumulado. Pode resultar de repelência, baixa aderência ou camada excessiva. Reduza o fixador e teste sem ele.'],
+    ['Microfuros e bolhas', 'Gases, decomposição de orgânicos e comportamento de fusão do esmalte podem contribuir. Compare controles e revise a aplicação e a curva de queima.'],
+    ['Cor fraca ou alterada', 'Pigmento incompatível com o cone, reação com o esmalte ou pouca deposição. Teste outro pigmento ou transparente.'],
+    ['Superfície áspera ou falhas', 'Cobertura insuficiente, repelência da cera ou incompatibilidade entre materiais. Não presuma que uma camada adicional de laquê resolva.'],
+  ]),
+  '<h3>9. Protocolo de testes de ateliê</h3>',
+  p('Prepare oito placas da mesma massa, com a mesma queima de biscoito. Em cada placa, repita linhas finas, hachuras e uma área preenchida com lápis e giz cerâmicos. Acrescente uma linha de grafite comum como referência de desaparecimento. Mantenha espessura de esmalte e curva de queima constantes.'),
+  tabela(['Amostra', 'Fixação', 'Cobertura'], [
+    ['A', 'Sem fixador', 'Sem esmalte'],
+    ['B', 'Sem fixador', 'Transparente'],
+    ['C', 'Uma névoa de laquê', 'Sem esmalte'],
+    ['D', 'Uma névoa de laquê', 'Transparente'],
+    ['E', 'Duas névoas de laquê', 'Transparente'],
+    ['F', 'CMC diluído', 'Transparente'],
+    ['G', 'Goma arábica diluída', 'Transparente'],
+    ['H', 'Sem desenho nem fixador', 'Transparente'],
+  ]),
+  p('Repita o conjunto para cada temperatura ou esmalte que deseja comparar. Se quiser comparar pincel e imersão, faça séries separadas. Registre a formulação e diluição dos aglutinantes, sem assumir uma receita universal.'),
+  '<h4>Ficha de registro</h4>',
+  tabela(['Campo', 'Anotação'], [
+    ['Massa e lote', ''],
+    ['Biscoito / cone', ''],
+    ['Pigmento e fabricante', ''],
+    ['Fixador e número de camadas', ''],
+    ['Esmalte e método de aplicação', ''],
+    ['Cone final / curva', ''],
+  ]),
+  p('<strong>Avaliação:</strong> nitidez, cor, repelência, cobertura, defeitos e textura. Registre fotos sob a mesma iluminação antes e depois da queima.'),
+  '<h3>10. Segurança e limites</h3>',
+  p('Laquês em aerossol podem conter solventes e propelentes inflamáveis. Use longe de chamas, resistências quentes e faíscas, com ventilação adequada. Não pulverize perto do forno ligado. Respeite a ficha de segurança e mantenha fora do alcance de crianças.'),
+  p('Durante a queima, materiais orgânicos podem liberar gases e vapores. Utilize exaustão do forno para o exterior conforme as orientações do fabricante. Não permaneça em ambiente com emissões de queima. Máscaras para partículas não protegem contra vapores de solventes.'),
+  p('Pigmentos e esmaltes podem conter substâncias perigosas. Evite poeira, limpe por via úmida e utilize controles de exposição adequados. Não use utensílios de cozinha para preparar materiais cerâmicos.'),
+  '<blockquote><strong>Peças para alimentos:</strong> utilize combinações de massa, pigmento e esmalte apropriadas e verificadas para essa finalidade. Um esmalte transparente não garante, por si só, a retenção de metais ou a segurança alimentar. A avaliação de migração deve ser feita por ensaio laboratorial quando necessário. Até validar a combinação, reserve as experiências para peças decorativas.</blockquote>',
+  '<h3>11. Consulta técnica e glossário</h3>',
+  p('Consulte as fichas técnicas e de segurança dos lápis, gizes, esmaltes e fixadores efetivamente utilizados, além do manual do forno. Termos úteis para pesquisa: underglaze pencil, underglaze crayon, ceramic stain, hairspray fixative, glaze crawling, pinholing e pyrometric cone.'),
+  ul([
+    '<strong>Biscoito:</strong> cerâmica submetida à primeira queima, geralmente ainda porosa.',
+    '<strong>Fixador:</strong> material que reduz a movimentação de partículas antes da queima.',
+    '<strong>Underglaze:</strong> decoração cerâmica geralmente aplicada sob esmalte.',
+    '<strong>Trabalho térmico:</strong> efeito combinado de tempo e temperatura, avaliado por cones pirométricos.',
+  ]),
+  '<h3>Nota editorial</h3>',
+  p('Este guia apresenta princípios gerais e um protocolo experimental. Não foi validado por ensaios próprios nem por ficha técnica de uma marca específica de laquê. As distâncias e quantidades sugeridas são pontos de partida, não parâmetros certificados.'),
+  '<blockquote>Relacionado: para testar o esmalte das peças de uso, veja Técnicas › Testes de esmalte › "Teste caseiro de lixiviação".</blockquote>',
+].join('\n')
+
 export async function semearGuias() {
+  if (!(await db.ajustes.get('seed-guia-desenho-fixacao-v1'))) {
+    if (!(await db.conteudos.get(GUIA_DESENHO_FIXACAO))) {
+      const t = Date.UTC(2026, 11, 5, 2, 45)
+      await db.conteudos.add({
+        id: GUIA_DESENHO_FIXACAO, criadoEm: t, atualizadoEm: t, excluido: 0, favorito: 0,
+        titulo: 'Desenho sobre biscoito e fixação temporária', categoria: 'Técnicas de decoração', formato: 'texto', corpo: desenhoFixacao, arquivos: [],
+        autor: 'Mar de Lama · Biblioteca de técnicas',
+        tags: ['desenho', 'biscoito', 'lápis cerâmico', 'underglaze pencil', 'giz cerâmico', 'underglaze crayon', 'laquê', 'fixador', 'subesmalte', 'retração', 'crawling'],
+      })
+    }
+    await db.ajustes.put({ chave: 'seed-guia-desenho-fixacao-v1', valor: true })
+  }
   if (!(await db.ajustes.get('seed-guia-refratarios-v1'))) {
     if (!(await db.conteudos.get(GUIA_REFRATARIOS))) {
       const t = Date.UTC(2026, 11, 4, 22, 15)
