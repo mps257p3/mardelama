@@ -49,6 +49,13 @@ export const ILUSTRACOES: Ilustracao[] = [
     legenda: 'Inspeção a cada queima: à esquerda, kiln wash uniforme; à direita, rachado e descascando. As áreas soltas saem antes de retocar.' },
   { id: 'bib-guia-protecao-placas-refratarias', src: DF + 'pictures/zxx8hwkkbg.jpg', fonte: dfPag('picture/2068'), antes: '<h3>8. Limpeza e segurança</h3>',
     legenda: 'Kiln wash descascando numa placa de carbeto de silício: os flocos soltos podem grudar no pé das peças. Confirme com o fabricante se a sua placa aceita revestimento.' },
+  // desenho sobre biscoito e fixação
+  { id: 'bib-guia-desenho-biscoito-fixacao', src: DF + 'pictures/7mxy5e5plb.jpg', fonte: dfPag('picture/3545'), antes: '<h3>2. Possibilidades expressivas</h3>',
+    legenda: 'Pratos decorados com subesmalte e cobertos de esmalte transparente (Pridham Pottery): o transparente intensifica as cores e protege o desenho.' },
+  { id: 'bib-guia-desenho-biscoito-fixacao', src: DF + 'glossary/cekgumyzok.jpg', fonte: dfPag('picture/930'), antes: '<h3>8. Defeitos e diagnóstico</h3>',
+    legenda: 'Traço que se difunde no esmalte fundido: o azul de cobalto "sangrou" para dentro do transparente. Esmalte fluido demais ou patamar longo favorecem o efeito.' },
+  { id: 'bib-guia-desenho-biscoito-fixacao', src: DF + 'pictures/hmiikgax6h.jpg', fonte: dfPag('picture/2147'), antes: '<h3>9. Protocolo de testes de ateliê</h3>',
+    legenda: 'Subesmalte pintado sobre o biscoito e esmaltado sem queima intermediária: o transparente formou bolhas e furos sobre a cor. Os aglutinantes orgânicos ainda estavam ali.' },
   // aplicação
   { id: 'bib-aplicacao', src: DF + 'pictures/zrfqtten1e.jpg', fonte: dfPag('picture/2126'), antes: '<p>Registrar em cada teste',
     legenda: 'Esmalte de pincel em potes e esmalte de imersão no balde: o mesmo esmalte pode ser preparado para cada jeito de aplicar.' },
@@ -88,7 +95,7 @@ export function comIlustracoes(id: string, corpo: string) {
 
 /** Aplica nos guias já guardados no aparelho (sem mudar a data, para não mexer na ordem das listas). */
 export async function ilustrarTecnicas() {
-  const chave = 'fix-ilustracoes-tecnicas-v3'
+  const chave = 'fix-ilustracoes-tecnicas-v4'
   if (await db.ajustes.get(chave)) return
   for (const id of new Set(ILUSTRACOES.map((i) => i.id))) {
     const c = await db.conteudos.get(id)
