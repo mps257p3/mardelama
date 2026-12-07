@@ -1,8 +1,14 @@
 import { db, type Exposicao } from './schema'
 
-/** Exposições de cerâmica na cidade de São Paulo, conferidas em 21/11/2026. Ids fixos: não duplicam entre aparelhos. */
-const T = Date.UTC(2026, 10, 21, 3)
-const CONF = '21/11/2026'
+/**
+ * Exposições de cerâmica na cidade de São Paulo. Ids fixos: não duplicam entre aparelhos.
+ * Atualizada toda segunda-feira pela tarefa agendada "Agenda de exposições SP":
+ * a cada atualização, troque AGENDA_VERSAO e CONF pela data do dia, tire da lista o que já encerrou
+ * (continua no aparelho, em "Encerradas") e acrescente as novas com foto de divulgação e fonte.
+ */
+export const AGENDA_VERSAO = '2026-12-07'
+const T = Date.UTC(2026, 11, 7, 12)
+const CONF = '07/12/2026'
 const ELLE = 'https://elle.com.br/cultura/exposicoes-em-sao-paulo-novembro-2026'
 type E = Omit<Exposicao, 'criadoEm' | 'atualizadoEm' | 'excluido' | 'favorito' | 'origem' | 'conferidoEm'>
 
@@ -31,20 +37,36 @@ const EXPOSICOES: E[] = [
     descricao: 'Exposição em dupla com cerâmica e pintura com materiais naturais. A fonte não informa o dia de encerramento.',
     url: 'https://mendeswooddm.com/', fonte: ELLE,
   },
+  {
+    id: 'expo-paco-das-artes-florian-raiss', titulo: '(entre parênteses: a arte de Florian Raiss)', local: 'Paço das Artes', endereco: 'Rua Dr. Albuquerque Lins, 1.345, Higienópolis',
+    inicio: '2026-12-03', fimAprox: 'encerramento não divulgado', gratuita: true,
+    artistas: 'Florian Raiss (1955–2018)', curadoria: 'Tadeu Chiarelli',
+    imagem: 'https://ncnews.com.br/app/uploads/2026/12/15221800105aba9faa8cc12_1522180010_3x2_xl.webp',
+    descricao: 'Antológica do artista carioca radicado em São Paulo, com escultura e cerâmica em diálogo com a Grécia Antiga e o modernismo. Realização da Galeria Lume. Terça a sábado, 11h às 19h; domingos e feriados, 12h às 18h.',
+    fonte: 'https://ncnews.com.br/?p=88980',
+  },
 ]
 
+/** Campos que vêm da curadoria; favorito, visitada, notas, foto enviada e exclusão continuam sendo do Marcelo. */
+const CAMPOS: (keyof E)[] = ['titulo', 'local', 'endereco', 'inicio', 'fim', 'fimAprox', 'artistas', 'curadoria', 'descricao', 'url', 'fonte', 'gratuita', 'imagem']
+
 export async function semearAgenda() {
-  // v2: fotos das exposições da curadoria (só onde ainda não há foto)
-  if (!(await db.ajustes.get('seed-agenda-v2'))) {
-    for (const e of EXPOSICOES) {
-      const x = await db.exposicoes.get(e.id)
-      if (x && e.imagem && !x.imagem && !x.arquivo) await db.exposicoes.update(e.id, { imagem: e.imagem, atualizadoEm: Date.now() })
+  const feito = await db.ajustes.get('seed-agenda-versao')
+  if (feito?.valor === AGENDA_VERSAO) return
+  const agora = Date.now()
+  const existentes = new Map((await db.exposicoes.toArray()).map((x) => [x.id, x]))
+  const novas: Exposicao[] = []
+  for (const e of EXPOSICOES) {
+    const x = existentes.get(e.id)
+    if (!x) { novas.push({ ...e, criadoEm: T, atualizadoEm: T, excluido: 0, favorito: 0, origem: 'curadoria', conferidoEm: CONF }); continue }
+    if (x.origem !== 'curadoria' || x.excluido) continue
+    const mud: Partial<Exposicao> = {}
+    for (const c of CAMPOS) {
+      if (c === 'imagem' && x.arquivo) continue
+      if (e[c] !== undefined && e[c] !== x[c]) (mud as Record<string, unknown>)[c] = e[c]
     }
-    await db.ajustes.put({ chave: 'seed-agenda-v2', valor: true })
+    if (Object.keys(mud).length) await db.exposicoes.update(e.id, { ...mud, conferidoEm: CONF, atualizadoEm: agora })
   }
-  if (await db.ajustes.get('seed-agenda-v1')) return
-  const existentes = new Set((await db.exposicoes.toArray()).map((x) => x.id))
-  const novas = EXPOSICOES.filter((e) => !existentes.has(e.id)).map((e): Exposicao => ({ ...e, criadoEm: T, atualizadoEm: T, excluido: 0, favorito: 0, origem: 'curadoria', conferidoEm: CONF }))
   if (novas.length) await db.exposicoes.bulkAdd(novas)
-  await db.ajustes.put({ chave: 'seed-agenda-v1', valor: true })
+  await db.ajustes.put({ chave: 'seed-agenda-versao', valor: AGENDA_VERSAO })
 }
