@@ -303,6 +303,7 @@ export async function semearIdeias() {
   await recortesOrfaos().catch(() => undefined)
   await (await import('./guiasIniciais')).semearGuias().catch(() => undefined)
   await (await import('./guiaDuplaConformacao')).semearGuiaDuplaConformacao().catch(() => undefined)
+  await (await import('./guiaSobreposicao')).semearGuiaSobreposicao().catch(() => undefined)
   await (await import('./rakuManual')).semearManualRaku().catch(() => undefined)
   await (await import('./ilustracoesTecnicas')).ilustrarTecnicas().catch(() => undefined)
 }
