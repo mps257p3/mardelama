@@ -15,6 +15,7 @@ import { Relacoes } from '../../ui/Relacoes'
 import { TextoEditavel } from '../../ui/editavel'
 import { ArtistasParecidos } from './ArtistasParecidos'
 import { TrazerPecas } from './TrazerPecas'
+import { NovaObra } from './NovaObra'
 import { CampoTitulo, CartaoPeca, Diario, comSeries, normPeca, normSerie, novaPeca, seriesDa, tituloDe, type TipoPeca } from './comum'
 
 /** Ordem manual da série primeiro; o que ainda não foi organizado vem depois, pela data de criação. */
@@ -32,6 +33,7 @@ export default function SerieDetalhe() {
   const todas = useLiveQuery(async () => vivos(await db.entrada.toArray()).map(normPeca).filter((p) => seriesDa(p).includes(id!)), [id], [] as Peca[])
   const arq = useRef<HTMLInputElement>(null)
   const [criando, setCriando] = useState(false)
+  const [novaObra, setNovaObra] = useState(false)
   const [trazer, setTrazer] = useState(false)
   const [organizando, setOrganizando] = useState<TipoPeca>()
   const fig = useRef<HTMLElement>(null)
@@ -102,7 +104,7 @@ export default function SerieDetalhe() {
         <Voltar to="/obras?aba=series">Séries</Voltar>
         <Menu itens={[
           { l: 'Trazer peças para a série', icon: <FolderInput size={16} />, onClick: () => setTrazer(true) },
-          { l: 'Nova obra nesta série', icon: <Plus size={16} />, onClick: () => adicionar('obra') },
+          { l: 'Nova obra nesta série', icon: <Plus size={16} />, onClick: () => setNovaObra(true) },
           { l: 'Novo estudo nesta série', icon: <Plus size={16} />, onClick: () => adicionar('estudo') },
           { l: 'Novo fragmento nesta série', icon: <Plus size={16} />, onClick: () => adicionar('fragmento') },
           { sep: true, l: '' },
@@ -139,8 +141,9 @@ export default function SerieDetalhe() {
       {secaoGrupo({ titulo: "Obras", tipo: "obra", xs: obras, vazio: "Nenhuma obra nesta série ainda. Toque em “Trazer peças” para escolher entre as que você já cadastrou." })}
       <div style={{ display: 'flex', gap: 6, margin: '14px 0 18px' }}>
         <button className="btn sm" onClick={() => setTrazer(true)}><FolderInput size={14} />Trazer peças</button>
-        <button className="btn sm ghost" disabled={criando} onClick={() => adicionar('obra')}><Plus size={14} />Nova obra</button>
+        <button className="btn sm ghost" onClick={() => setNovaObra(true)}><Plus size={14} />Nova obra</button>
       </div>
+      {novaObra && <NovaObra serieId={s.id} onClose={() => setNovaObra(false)} />}
       {trazer && <TrazerPecas serie={s} onClose={() => setTrazer(false)} />}
       {secaoGrupo({ titulo: "Estudos", tipo: "estudo", xs: estudos })}
       {secaoGrupo({ titulo: "Fragmentos", tipo: "fragmento", xs: fragmentos })}

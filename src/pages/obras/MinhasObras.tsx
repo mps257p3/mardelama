@@ -2,15 +2,18 @@ import { LinkSegurar } from '../../ui/Segurar'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowDown, ArrowUp, FolderPlus, ImagePlus, LayoutGrid, List, NotebookPen, Plus, Search, SlidersHorizontal, Sparkles, Shapes, X } from 'lucide-react'
-import { db, type Peca, type Serie } from '../../db/schema'
+import { ArrowDown, ArrowUp, ArrowUpDown, FolderPlus, ImagePlus, LayoutGrid, List, NotebookPen, Plus, Search, SlidersHorizontal, Sparkles, Shapes, X } from 'lucide-react'
+import { db, type Peca, type Referencia, type Serie } from '../../db/schema'
 import { vivos } from '../../lib/artistas'
 import { salvarArquivo } from '../../db/files'
 import { Foto } from '../../ui/form'
 import { Menu } from '../../ui/Menu'
 import { Sheet } from '../../ui/Sheet'
 import { estiloRecorte } from '../../ui/Recorte'
+import { ImgRef, temImagem } from '../ref/ImgRef'
 import { ArtistasParecidos } from './ArtistasParecidos'
+import { NovaObra } from './NovaObra'
+import { useRefsDasPecas } from './refsObra'
 import { CartaoPeca, NOME_TIPO, normPeca, normSerie, novaPeca, novaSerie, seriesDa, tituloDe } from './comum'
 
 const ABAS = [
@@ -63,6 +66,7 @@ export default function MinhasObras() {
   const [filtros, setFiltros] = useState<Filtros>(SEM_FILTRO)
   const [verFiltros, setVerFiltros] = useState(false)
   const [fragmento, setFragmento] = useState(false)
+  const [obraNova, setObraNova] = useState(false)
   const [criando, setCriando] = useState(false)
   useEffect(() => gravarPref('vista', vista), [vista])
   useEffect(() => gravarPref('ordem', ordem), [ordem])
@@ -83,13 +87,14 @@ export default function MinhasObras() {
 
   const obrasTodas = lista.filter((p) => p.tipo === 'obra')
   const ativos = Object.values(filtros).some((v) => v.length)
-  const obras = !ativos ? obrasTodas : obrasTodas.filter((p) =>
+  const obras = !ativos || aba !== 'obras' ? obrasTodas : obrasTodas.filter((p) =>
     (!filtros.materiais.length || filtros.materiais.some((m) => MATERIAIS.some((k) => valores(p[k] as string).includes(m)))) &&
     (!filtros.tecnicas.length || filtros.tecnicas.some((t) => valores(p.tecnica).includes(t))) &&
     (!filtros.tags.length || filtros.tags.some((t) => p.tags.includes(t))) &&
     (!filtros.series.length || filtros.series.some((s) => seriesDa(p).includes(s))) &&
     (!filtros.anos.length || filtros.anos.includes(p.ano ?? '')))
-  const emCriacao = obrasTodas.filter((p) => p.emCriacao)
+  const emCriacao = obras.filter((p) => p.emCriacao)
+  const refsDe = useRefsDasPecas(emCriacao.map((p) => p.id))
   const estudos = lista.filter((p) => p.tipo === 'estudo')
   const fragmentos = lista.filter((p) => p.tipo === 'fragmento')
 
@@ -98,17 +103,18 @@ export default function MinhasObras() {
     setCriando(true)
     try { nav(to(await f())) } finally { setCriando(false) }
   }
-  const novaObra = () => criar(() => novaPeca({ tipo: 'obra' }), (id) => `/obras/peca/${id}?novo=1`)
+  const novaObra = () => setObraNova(true)
   const novoEstudo = () => criar(() => novaPeca({ tipo: 'estudo' }), (id) => `/obras/peca/${id}?novo=1`)
   const novaSer = () => criar(() => novaSerie(), (id) => `/obras/serie/${id}?novo=1`)
 
-  // vindo do "Adicionar" rápido (segurar o botão central): já abre uma obra nova
+  // vindo do "Adicionar" rápido (segurar o botão central): já abre a janela da obra nova
   const pediu = useRef(false)
   useEffect(() => {
     if (sp.get('nova') !== 'peca' || pediu.current) return
     pediu.current = true
-    novaPeca({ tipo: 'obra' }).then((id) => nav(`/obras/peca/${id}?novo=1`, { replace: true }))
-  }, [sp, nav])
+    setSp({}, { replace: true })
+    setObraNova(true)
+  }, [sp, setSp])
 
   /** Organização manual: troca a peça de lugar com a vizinha e regrava a ordem do grupo. */
   async function mover(xs: { id: string }[], i: number, d: -1 | 1, tabela: 'entrada' | 'projetos') {
@@ -133,6 +139,15 @@ export default function MinhasObras() {
     ))}</div>
     : <div className={classe}>{xs.map((p) => <LinkSegurar key={p.id} to={`/obras/peca/${p.id}`} className="obra-card" opcoes={{ tabela: 'entrada', id: p.id, titulo: p.titulo ?? '', favorito: p.favorito, nome: NOME_TIPO[p.tipo].toLowerCase() }}><CartaoPeca p={p} series={porSerie} /></LinkSegurar>)}</div>
 
+  /** Em criação: cartões largos; sem foto da obra, a capa são as referências visuais. */
+  const gradeCriacao = vista === 'lista' ? grade(emCriacao) : <div className="mo-criacao">{emCriacao.map((p) => (
+    <LinkSegurar key={p.id} to={`/obras/peca/${p.id}`} className="obra-card" opcoes={{ tabela: 'entrada', id: p.id, titulo: p.titulo ?? '', favorito: p.favorito, nome: 'obra' }}>
+      <CapaCriacao p={p} refs={refsDe?.get(p.id) ?? []} />
+      <span className="txt"><span className="t">{tituloDe(p)}</span>
+        <span className="s">{[!p.fotos.length && 'Ainda sem foto', p.ano, seriesDa(p).map((id) => porSerie.get(id)?.nome).filter(Boolean).join(', ')].filter(Boolean).join(' · ')}</span></span>
+    </LinkSegurar>
+  ))}</div>
+
   const gradeSeries = (xs: Serie[]) => vista === 'lista'
     ? <div className="mo-lista">{xs.map((s, i) => (
       <div key={s.id} className="mo-linha">
@@ -151,9 +166,10 @@ export default function MinhasObras() {
   /** Capa da série: a escolhida, ou a primeira foto da galeria, ou a primeira foto de uma obra dela. */
   function capaDaSerie(s: Serie) { return s.capa ?? s.fotos?.[0] ?? pecas!.find((p) => seriesDa(p).includes(s.id) && p.fotos[0])?.fotos[0] }
 
-  const secao = (titulo: string, conteudo: React.ReactNode, ver?: Aba) => <section className="mo-secao"><div className="mo-secao-h"><h2>{titulo}</h2>{ver && <button className="link-sutil" onClick={() => setSp({ aba: ver }, { replace: true })}>ver tudo</button>}</div>{conteudo}</section>
+  const secao = (titulo: string, conteudo: React.ReactNode, ver?: Aba, acao?: React.ReactNode) => <section className="mo-secao"><div className="mo-secao-h"><h2>{titulo}</h2>{acao}{ver && <button className="link-sutil" onClick={() => setSp({ aba: ver }, { replace: true })}>ver tudo</button>}</div>{conteudo}</section>
+  const secaoCriacao = emCriacao.length > 0 && secao('Em criação', gradeCriacao, undefined, <button className="link-sutil" onClick={novaObra}>+ começar obra</button>)
   const nada = !lista.length && !series.length
-  const acervo = obrasTodas.filter((p) => !p.emCriacao)
+  const acervo = obras.filter((p) => !p.emCriacao)
   const pouco = (xs: Peca[], n = 6) => xs.slice(0, n)
 
   return (
@@ -181,7 +197,7 @@ export default function MinhasObras() {
         </div>
         <div className="mo-vista">
           {aba === 'obras' && <button className={'iconbtn' + (ativos ? ' on' : '')} aria-label="Filtros" onClick={() => setVerFiltros(true)}><SlidersHorizontal size={17} /></button>}
-          <Menu rotulo="Ordenar" itens={[{ l: 'Ordenar por', secao: true }, ...ORDENS.map((o) => ({ l: o.l, on: ordem === o.v, onClick: () => { setOrdem(o.v); if (o.v === 'manual') setVista('lista') } }))]} />
+          <Menu rotulo="Ordenar" botao={<span className="iconbtn mo-ordenar"><ArrowUpDown size={17} /></span>} itens={[{ l: 'Ordenar por', secao: true }, ...ORDENS.map((o) => ({ l: o.l, on: ordem === o.v, onClick: () => { setOrdem(o.v); if (o.v === 'manual') setVista('lista') } }))]} />
           <button className="iconbtn" aria-label={vista === 'grade' ? 'Ver em lista' : 'Ver em galeria'} onClick={() => setVista(vista === 'grade' ? 'lista' : 'grade')}>{vista === 'grade' ? <List size={18} /> : <LayoutGrid size={18} />}</button>
         </div>
       </div>
@@ -190,7 +206,7 @@ export default function MinhasObras() {
       {aba === 'tudo' && (nada
         ? <div className="mo-vazio">{termo ? <p>Nada encontrado para “{q}”.</p> : <><p>Aqui fica o seu acervo: obras, séries, estudos e pequenos fragmentos do ateliê. Comece pelo que tiver à mão, uma foto basta.</p><button className="btn" onClick={() => setFragmento(true)}><ImagePlus size={15} />Novo fragmento</button></>}</div>
         : <>
-          {emCriacao.length > 0 && secao('Em criação', grade(emCriacao))}
+          {secaoCriacao}
           {series.length > 0 && secao('Séries', gradeSeries(series.slice(0, 4)), series.length > 4 ? 'series' : undefined)}
           {acervo.length > 0 && secao('Acervo', grade(acervo))}
           {estudos.length > 0 && secao('Estudos', grade(pouco(estudos)), estudos.length > 6 ? 'estudos' : undefined)}
@@ -199,8 +215,8 @@ export default function MinhasObras() {
 
       {aba === 'obras' && <>
         {ativos && <div className="chips ativos wrap">{(Object.keys(filtros) as (keyof Filtros)[]).flatMap((k) => filtros[k].map((v) => <button key={k + v} className="chip on" onClick={() => setFiltros({ ...filtros, [k]: filtros[k].filter((x) => x !== v) })}>{k === 'series' ? porSerie.get(v)?.nome : v}<X size={12} /></button>))}<button className="chip limpar" onClick={() => setFiltros(SEM_FILTRO)}>limpar</button></div>}
-        {obras.some((p) => p.favorito) && !ativos && !termo && secao('Destaques', grade(obras.filter((p) => p.favorito)))}
-        {obras.length ? grade(obras) : <div className="mo-vazio"><p>{termo || ativos ? 'Nenhuma obra com esse filtro.' : 'As obras que você registrar aparecem aqui, concluídas ou não.'}</p>{!termo && !ativos && <button className="btn" onClick={novaObra}><Plus size={15} />Nova obra</button>}</div>}
+        {acervo.some((p) => p.favorito) && !ativos && !termo && secao('Destaques', grade(acervo.filter((p) => p.favorito)))}
+        {obras.length ? <>{secaoCriacao}{acervo.length > 0 && secao('Acervo', grade(acervo))}</> : <div className="mo-vazio"><p>{termo || ativos ? 'Nenhuma obra com esse filtro.' : 'As obras que você registrar aparecem aqui, concluídas ou não.'}</p>{!termo && !ativos && <button className="btn" onClick={novaObra}><Plus size={15} />Nova obra</button>}</div>}
       </>}
 
       {aba === 'series' && (series.length ? gradeSeries(series)
@@ -214,10 +230,19 @@ export default function MinhasObras() {
 
       {aba === 'tudo' && !termo && <ArtistasParecidos ctx="minhas-obras" fotos={obrasTodas.flatMap((p) => p.fotos.slice(0, 1))} titulo="Diálogos artísticos" />}
 
+      {obraNova && <NovaObra onClose={() => setObraNova(false)} />}
       {fragmento && <NovoFragmento onClose={() => setFragmento(false)} />}
       {verFiltros && <FiltrosObras obras={obrasTodas} series={seriesLista} valor={filtros} onChange={setFiltros} onClose={() => setVerFiltros(false)} />}
     </div>
   )
+}
+
+/** Capa de uma obra em criação: a foto dela ou, antes disso, até quatro referências visuais. */
+function CapaCriacao({ p, refs }: { p: Peca; refs: Referencia[] }) {
+  if (p.fotos[0]) return <span className="ph"><Foto id={p.fotos[0]} tam="p" /></span>
+  const xs = refs.filter(temImagem).slice(0, 4)
+  if (!xs.length) return <span className="ph"><span className="obra-sem"><Shapes size={22} strokeWidth={1.2} /></span></span>
+  return <span className="ph"><span className={'colagem n' + xs.length}>{xs.map((r) => <span key={r.id}><ImgRef r={r} /></span>)}</span></span>
 }
 
 /** Fragmento rápido: uma foto, uma frase, ou as duas. Sem título nem classificação. */

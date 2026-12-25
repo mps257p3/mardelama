@@ -8,7 +8,7 @@ import { Sheet } from './Sheet'
 import { Foto } from './form'
 
 /** Painel de conexões: qualquer conteúdo pode se ligar a qualquer outro, nos dois sentidos. */
-export function Relacoes({ tipo, id, extras = [] }: { tipo: Tipo; id: string; extras?: Resumo[] }) {
+export function Relacoes({ tipo, id, extras = [], jaMostrado }: { tipo: Tipo; id: string; extras?: Resumo[]; /** tipo que a página já exibe em outra seção: aqui só aparece se tiver nota */ jaMostrado?: Tipo }) {
   const [add, setAdd] = useState(false)
   const itens = useLiveQuery(async () => {
     const [a, b] = await Promise.all([
@@ -22,7 +22,7 @@ export function Relacoes({ tipo, id, extras = [] }: { tipo: Tipo; id: string; ex
   }, [tipo, id])
 
   const [notaDe, setNotaDe] = useState<string>()
-  const todos: { rel: string; nota?: string; r: Resumo }[] = [...extras.map((r) => ({ rel: '', r })), ...(itens ?? [])]
+  const todos: { rel: string; nota?: string; r: Resumo }[] = [...extras.map((r) => ({ rel: '', r })), ...(itens ?? []).filter((x) => x.r.tipo !== jaMostrado || x.nota || x.rel === notaDe)]
   return (
     <section>
       <div className="section-head"><h3>Conexões</h3><button className="btn sm" onClick={() => setAdd(true)}><Plus size={14} />Conectar</button></div>

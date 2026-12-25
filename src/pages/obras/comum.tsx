@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { CalendarDays, ImagePlus, Pencil, Trash2, X } from 'lucide-react'
 import { db, novo, uid, type Acontecimento, type Base, type Observacao, type Peca, type Serie } from '../../db/schema'
+import { emCriacaoDe } from '../../lib/emCriacao'
 import { salvarArquivo } from '../../db/files'
 import { Foto } from '../../ui/form'
 import { Visor } from '../../ui/GaleriaFotos'
@@ -41,14 +42,15 @@ export const normPeca = (p: Peca): Peca => ({
   observacoes: p.observacoes ?? [],
   tags: p.tags ?? [],
   serieIds: seriesDa(p),
-  emCriacao: p.emCriacao ?? ((p.tipo ?? 'obra') === 'obra' && p.etapa && p.etapa !== 'pronta' ? 1 : 0),
+  emCriacao: emCriacaoDe(p),
   trajetoria: p.trajetoria ?? (p.destino?.trim() ? [{ id: 'destino', tipo: 'Outro', texto: p.destino.trim() }] : []),
 })
 export const normSerie = (s: Serie): Serie => ({ ...s, nome: s.nome ?? '', observacoes: s.observacoes ?? [], tags: s.tags ?? [], fotos: s.fotos ?? [] })
 export const tituloDe = (p: { titulo?: string }) => p.titulo?.trim() || 'Sem título'
 
+/** Obra nova nasce em criação; só vai para o acervo quando o artista disser. */
 export async function novaPeca(dados: Partial<Peca> = {}) {
-  const p = novo({ titulo: '', tipo: 'obra', fotos: [], observacoes: [], tags: [], ...dados } as Omit<Peca, keyof Base>)
+  const p = novo({ titulo: '', tipo: 'obra', fotos: [], observacoes: [], tags: [], ...((dados.tipo ?? 'obra') === 'obra' ? { emCriacao: 1 } : {}), ...dados } as Omit<Peca, keyof Base>)
   await db.entrada.add(p)
   return p.id
 }
@@ -196,7 +198,7 @@ export function CartaoPeca({ p, series }: { p: Peca; series?: Map<string, Serie>
   const texto = !p.fotos[0] && p.tipo === 'fragmento' ? (p.descricao ?? p.observacoes[0]?.texto ?? '') : ''
   return (
     <>
-      <span className={'ph' + (texto ? ' ph-texto' : '')}>{p.fotos[0] ? <Foto id={p.fotos[0]} tam="p" /> : texto ? <span className="frag-texto">{texto.slice(0, 220)}</span> : <span className="obra-sem"><span>{NOME_TIPO[p.tipo]}</span></span>}</span>
+      <span className={'ph' + (texto ? ' ph-texto' : '')}>{p.fotos[0] ? <Foto id={p.fotos[0]} tam="p" /> : texto ? <span className="frag-texto">{texto.slice(0, 220)}</span> : <span className="obra-sem"><span>Sem foto</span></span>}</span>
       {(p.titulo?.trim() || p.tipo !== 'fragmento') && <span className="t">{tituloDe(p)}</span>}
       {(p.ano || nomes.length > 0) && <span className="s">{[p.ano, nomes.join(', ')].filter(Boolean).join(' · ')}</span>}
     </>
