@@ -1,9 +1,9 @@
 import { Voltar } from '../../ui/Voltar'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft, ArrowRight, Check, ChevronDown, Copy, Heart, ImagePlus, Pencil, Plus, Sparkles, Star, Trash2, X } from 'lucide-react'
-import { db, novo, uid, TIPOS_ACONTECIMENTO, type Acontecimento, type Base, type Peca, type QueimaPeca, type Referencia, type Serie } from '../../db/schema'
+import { db, novo, uid, TIPOS_ACONTECIMENTO, type Acontecimento, type Base, type Peca, type QueimaPeca, type Serie } from '../../db/schema'
 import { alternarFavorito, excluir } from '../../db/hooks'
 import { vivos } from '../../lib/artistas'
 import { salvarArquivo } from '../../db/files'
@@ -12,6 +12,8 @@ import { Relacoes } from '../../ui/Relacoes'
 import { Menu, type ItemMenu } from '../../ui/Menu'
 import { Foto, Tags } from '../../ui/form'
 import { ArtistasParecidos } from './ArtistasParecidos'
+import { AdicionarRefs, Situacao } from './NovaObra'
+import { desligarRef, useRefsDasPecas } from './refsObra'
 import { ImgRef } from '../ref/ImgRef'
 import { VisorRefs } from '../ref/VisorRefs'
 import { MATERIALIDADE, CampoLivre, CampoTitulo, Diario, NOME_TIPO, TextoArtista, comSeries, normPeca, normSerie, resumoAcontecimento, seriesDa, tituloDe } from './comum'
@@ -33,37 +35,39 @@ export default function PecaDetalhe() {
   // peça criada e abandonada sem nada preenchido: não fica sobrando na lista
   const atual = useRef<Peca | undefined>(undefined)
   useEffect(() => { atual.current = bruto ? normPeca(bruto) : undefined }, [bruto])
+  const nasceuAgora = useRef(recem)
   useEffect(() => () => {
     const p = atual.current
-    if (recem && p && Date.now() - p.criadoEm > 1500 && !p.titulo.trim() && !p.fotos.length && !p.observacoes.length && !p.descricao) void db.entrada.delete(p.id)
-  }, [recem])
+    if (nasceuAgora.current && p && !p.excluido && Date.now() - p.criadoEm > 1500 && !p.titulo.trim() && !p.fotos.length && !p.observacoes.length && !p.descricao) void excluir('entrada', p.id) // exclusão marcada: apagada só aqui, voltaria da nuvem na sincronização
+  }, [])
 
   if (bruto === undefined) return null
   if (!bruto || bruto.excluido) return <div className="page"><p>Não encontrada.</p></div>
   const p = normPeca(bruto)
-  const salvar = (x: Partial<Peca>) => db.entrada.update(p.id, { ...x, atualizadoEm: Date.now() })
+  // grava junto a situação que estava só deduzida: pôr a primeira foto não manda a obra sozinha para o acervo
+  const salvar = (x: Partial<Peca>) => db.entrada.update(p.id, { ...(p.tipo === 'obra' && bruto.emCriacao === undefined ? { emCriacao: p.emCriacao } : {}), ...x, atualizadoEm: Date.now() })
   const minhas = series.filter((s) => seriesDa(p).includes(s.id))
   const editar = (on: boolean) => setSp(on ? { editar: '1' } : {}, { replace: true })
   const nome = NOME_TIPO[p.tipo]
 
   async function criarObraDoEstudo() {
-    const n = novo({ titulo: p.titulo ? p.titulo : '', tipo: 'obra' as const, fotos: [...p.fotos], legendas: p.legendas, observacoes: [], tags: [...p.tags], ...comSeries(seriesDa(p)) } as Omit<Peca, keyof Base>)
+    const n = novo({ titulo: p.titulo ? p.titulo : '', tipo: 'obra' as const, emCriacao: 1 as const, fotos: [...p.fotos], legendas: p.legendas, observacoes: [], tags: [...p.tags], ...comSeries(seriesDa(p)) } as Omit<Peca, keyof Base>)
     await db.entrada.add(n)
     await db.relacoes.add({ id: uid(), aTipo: 'entrada', aId: p.id, bTipo: 'entrada', bId: n.id, criadoEm: Date.now(), atualizadoEm: Date.now(), excluido: 0 })
     nav(`/obras/peca/${n.id}?editar=1`)
   }
   const menu: ItemMenu[] = [
-    { l: editando ? 'Concluir edição' : 'Editar', icon: editando ? <Check size={16} /> : <Pencil size={16} />, onClick: () => editar(!editando) },
-    ...(p.tipo === 'obra' ? [{ l: 'Em criação', on: !!p.emCriacao, onClick: () => salvar({ emCriacao: p.emCriacao ? 0 : 1 }) } as ItemMenu] : []),
+    { l: editando ? 'Fechar edição' : 'Editar', icon: editando ? <Check size={16} /> : <Pencil size={16} />, onClick: () => editar(!editando) },
+    ...(p.tipo === 'obra' ? [{ l: p.emCriacao ? 'Obra pronta: levar ao acervo' : 'Voltar para Em criação', onClick: () => salvar({ emCriacao: p.emCriacao ? 0 : 1 }) } as ItemMenu] : []),
     { l: p.favorito ? 'Tirar dos destaques' : 'Destacar', icon: <Heart size={16} />, onClick: () => alternarFavorito('entrada', p.id, p.favorito) },
     { sep: true, l: '' },
     ...(p.tipo === 'estudo' ? [
-      { l: 'Transformar em obra', icon: <Sparkles size={16} />, onClick: () => { if (confirm('Transformar este estudo em obra? Fotos, textos e diário continuam os mesmos.')) void salvar({ tipo: 'obra' }) } },
+      { l: 'Transformar em obra', icon: <Sparkles size={16} />, onClick: () => { if (confirm('Transformar este estudo em obra? Fotos, textos e diário continuam os mesmos.')) void salvar({ tipo: 'obra', emCriacao: 1 }) } },
       { l: 'Criar obra a partir deste estudo', icon: <Copy size={16} />, onClick: criarObraDoEstudo },
     ] as ItemMenu[] : []),
     ...(p.tipo === 'obra' ? [{ l: 'Tratar como estudo', onClick: () => { if (confirm('Passar esta obra para Estudos?')) void salvar({ tipo: 'estudo', emCriacao: 0 }) } } as ItemMenu] : []),
     ...(p.tipo === 'fragmento' ? [
-      { l: 'Transformar em obra', onClick: () => salvar({ tipo: 'obra' }) },
+      { l: 'Transformar em obra', onClick: () => salvar({ tipo: 'obra', emCriacao: 1 }) },
       { l: 'Transformar em estudo', onClick: () => salvar({ tipo: 'estudo' }) },
     ] as ItemMenu[] : []),
     { sep: true, l: '' },
@@ -77,14 +81,14 @@ export default function PecaDetalhe() {
         <Voltar to={voltar.to}>{voltar.l}</Voltar>
         <div style={{ display: 'flex', gap: 2, alignItems: 'center' }}>
           {editando
-            ? <button className="btn sm primary" onClick={() => editar(false)}><Check size={14} />Concluir</button>
+            ? <button className="btn sm primary" onClick={() => editar(false)}><Check size={14} />Pronto</button>
             : p.favorito ? <span className="peca-destaque" aria-label="Em destaque"><Heart size={15} fill="currentColor" /></span> : null}
           <Menu itens={menu} />
         </div>
       </div>
 
       {editando ? <EdicaoPeca p={p} series={series} salvar={salvar} recem={recem} /> : <>
-        <GaleriaObra p={p} />
+        {p.fotos.length || p.tipo === 'fragmento' ? <GaleriaObra p={p} /> : <PrimeiraFoto p={p} salvar={salvar} />}
 
         <header className="peca-id">
           <p className="eyebrow">{[nome, p.ano].filter(Boolean).join(' · ')}{p.emCriacao ? ' · em criação' : ''}</p>
@@ -92,6 +96,8 @@ export default function PecaDetalhe() {
           {minhas.length > 0 && <p className="peca-series">{minhas.map((s, i) => <span key={s.id}>{i > 0 && ', '}<Link to={`/obras/serie/${s.id}`}>{s.nome || 'Série sem nome'}</Link></span>)}</p>}
           {p.tags.length > 0 && <p className="peca-tags">{p.tags.map((t) => '#' + t).join('  ')}</p>}
         </header>
+
+        {p.tipo !== 'fragmento' && (!!p.emCriacao || !p.fotos.length) && <RefsDaObra p={p} />}
 
         {p.descricao?.trim() && <section className="peca-sec"><h2 className="peca-h">{p.tipo === 'fragmento' ? 'Anotação' : `Sobre ${p.tipo === 'obra' ? 'a obra' : 'o estudo'}`}</h2><TextoArtista texto={p.descricao} /></section>}
 
@@ -104,10 +110,10 @@ export default function PecaDetalhe() {
 
         {!!p.trajetoria?.length && <Trajetoria itens={p.trajetoria} />}
 
-        <RefsDaObra id={p.id} />
+        {(p.tipo === 'fragmento' || (!p.emCriacao && p.fotos.length > 0)) && <RefsDaObra p={p} />}
 
         <section className="peca-sec">
-          <Relacoes tipo="entrada" id={p.id} />
+          <Relacoes tipo="entrada" id={p.id} jaMostrado="referencia" />
         </section>
 
         <ArtistasParecidos key={p.id} ctx={'peca:' + p.id} fotos={p.fotos} titulo="Diálogos artísticos" />
@@ -167,24 +173,24 @@ function EdicaoPeca({ p, series, salvar, recem }: { p: Peca; series: Serie[]; sa
   const [maisMat, setMaisMat] = useState(temMaterialidade(p))
   return (
     <div className="peca-edicao">
-      <EditarFotos p={p} salvar={salvar} />
-
       <div className="ed-campo">
         <label>Título</label>
         <h1 style={{ margin: 0 }}><CampoTitulo valor={p.titulo} placeholder="Sem título" autoFocus={recem && !p.titulo} onSalvar={(v) => salvar({ titulo: v })} /></h1>
       </div>
+      {p.tipo === 'obra' && <div className="ed-campo"><label>Situação</label><Situacao emCriacao={!!p.emCriacao} onChange={(v) => salvar({ emCriacao: v ? 1 : 0 })} /></div>}
+      {p.tipo !== 'fragmento' && <div className="ed-campo"><label>Referências visuais</label><GradeRefs p={p} editar /></div>}
+      <div className="ed-campo"><label>{p.tipo === 'obra' ? 'Fotos da obra' : 'Fotos'}</label><EditarFotos p={p} salvar={salvar} /></div>
       <div className="ed-grade">
         <div className="ed-campo"><label>Ano</label><CampoLivre valor={p.ano} placeholder="Ex.: 2024" onSalvar={(v) => salvar({ ano: v })} /></div>
-        {p.tipo === 'obra' && <div className="ed-campo"><label>Em criação</label><button className={'chip' + (p.emCriacao ? ' on' : '')} onClick={() => salvar({ emCriacao: p.emCriacao ? 0 : 1 })}>{p.emCriacao ? 'Sim, perto da minha atenção' : 'Não'}</button></div>}
       </div>
 
-      <div className="ed-campo">
+      {series.length > 0 && <div className="ed-campo">
         <label>Séries</label>
-        {series.length ? <div className="chips wrap">{series.map((s) => {
+        <div className="chips wrap">{series.map((s) => {
           const on = ids.includes(s.id)
           return <button key={s.id} className={'chip' + (on ? ' on' : '')} onClick={() => salvar(comSeries(on ? ids.filter((x) => x !== s.id) : [...ids, s.id]))}>{s.nome || 'Série sem nome'}</button>
-        })}</div> : <p className="faint" style={{ margin: 0, fontSize: 13 }}>Nenhuma série criada ainda.</p>}
-      </div>
+        })}</div>
+      </div>}
 
       <div className="ed-campo"><label>Etiquetas</label><Tags value={p.tags} onChange={(v) => salvar({ tags: v })} /></div>
 
@@ -209,10 +215,34 @@ function EdicaoPeca({ p, series, salvar, recem }: { p: Peca; series: Serie[]; sa
   )
 }
 
-/** Fotos: escolher a capa, reorganizar, legendar, tirar e adicionar. */
-function EditarFotos({ p, salvar }: { p: Peca; salvar: (x: Partial<Peca>) => unknown }) {
+/** Envio de fotos da peça, usado na leitura e na edição. */
+function useEnvioFotos(p: Peca, salvar: (x: Partial<Peca>) => unknown) {
   const arq = useRef<HTMLInputElement>(null)
   const [enviando, setEnviando] = useState(false)
+  async function enviar(e: ChangeEvent<HTMLInputElement>) {
+    const fs = Array.from(e.target.files ?? []); e.target.value = ''
+    if (!fs.length) return
+    setEnviando(true)
+    const ids: string[] = []
+    for (const f of fs) { try { ids.push(await salvarArquivo(f, { tipo: 'entrada', id: p.id })) } catch { /* ignora a que falhar */ } }
+    setEnviando(false)
+    if (ids.length) await salvar({ fotos: [...p.fotos, ...ids] })
+  }
+  return { arq, enviando, enviar }
+}
+
+/** Obra que ainda não tem foto: um convite discreto, sem ocupar a página. */
+function PrimeiraFoto({ p, salvar }: { p: Peca; salvar: (x: Partial<Peca>) => unknown }) {
+  const { arq, enviando, enviar } = useEnvioFotos(p, salvar)
+  return <>
+    <button type="button" className="peca-sem-foto" disabled={enviando} onClick={() => arq.current?.click()}><ImagePlus size={17} strokeWidth={1.4} />{enviando ? 'Salvando…' : `Ainda sem foto ${p.tipo === 'obra' ? 'da obra' : 'do estudo'}. Adicionar`}</button>
+    <input ref={arq} type="file" accept="image/*" multiple hidden onChange={enviar} />
+  </>
+}
+
+/** Fotos: escolher a capa, reorganizar, legendar, tirar e adicionar. */
+function EditarFotos({ p, salvar }: { p: Peca; salvar: (x: Partial<Peca>) => unknown }) {
+  const { arq, enviando, enviar } = useEnvioFotos(p, salvar)
   const fotos = p.fotos
   const trocar = (i: number, j: number) => { const n = [...fotos]; [n[i], n[j]] = [n[j], n[i]]; return salvar({ fotos: n }) }
   return (
@@ -231,15 +261,7 @@ function EditarFotos({ p, salvar }: { p: Peca; salvar: (x: Partial<Peca>) => unk
         </div>
       ))}
       <button className="ed-foto ed-add" disabled={enviando} onClick={() => arq.current?.click()}><ImagePlus size={20} strokeWidth={1.3} /><span>{enviando ? 'Salvando…' : 'Adicionar fotos'}</span></button>
-      <input ref={arq} type="file" accept="image/*" multiple hidden onChange={async (e) => {
-        const fs = Array.from(e.target.files ?? []); e.target.value = ''
-        if (!fs.length) return
-        setEnviando(true)
-        const ids: string[] = []
-        for (const f of fs) { try { ids.push(await salvarArquivo(f, { tipo: 'entrada', id: p.id })) } catch { /* ignora a que falhar */ } }
-        setEnviando(false)
-        if (ids.length) await salvar({ fotos: [...fotos, ...ids] })
-      }} />
+      <input ref={arq} type="file" accept="image/*" multiple hidden onChange={enviar} />
     </div>
   )
 }
@@ -310,29 +332,34 @@ function EditarTrajetoria({ p, salvar }: { p: Peca; salvar: (x: Partial<Peca>) =
   )
 }
 
-/** Referências levadas para esta obra (pelo botão do visor do Acervo ou por Conexões), em grade. */
-function RefsDaObra({ id }: { id: string }) {
-  const [visor, setVisor] = useState<number>()
-  const refs = useLiveQuery(async () => {
-    const [a, b] = await Promise.all([
-      db.relacoes.where('[bTipo+bId]').equals(['entrada', id]).toArray(),
-      db.relacoes.where('[aTipo+aId]').equals(['entrada', id]).toArray(),
-    ])
-    const ids = [...a.filter((r) => !r.excluido && r.aTipo === 'referencia').map((r) => r.aId), ...b.filter((r) => !r.excluido && r.bTipo === 'referencia').map((r) => r.bId)]
-    return (await db.referencias.bulkGet([...new Set(ids)])).filter((r): r is Referencia => !!r && !r.excluido)
-  }, [id], [] as Referencia[])
-  if (!refs.length) return null
+/** Referências visuais da peça (escolhidas aqui, levadas do Acervo de Referências ou por Conexões). */
+function RefsDaObra({ p }: { p: Peca }) {
   return (
     <section className="peca-sec">
-      <h2 className="peca-h">Referências</h2>
-      <div className="galeria">
-        {refs.map((r, i) => (
-          <button key={r.id} className="peca" style={{ background: 'none', border: 0, padding: 0, textAlign: 'left' }} onClick={() => setVisor(i)}>
-            <div className="ph"><ImgRef r={r} /></div>
-          </button>
-        ))}
-      </div>
-      {visor != null && <VisorRefs lista={refs} inicio={visor} onClose={() => setVisor(undefined)} />}
+      <h2 className="peca-h">Referências visuais</h2>
+      <GradeRefs p={p} />
     </section>
+  )
+}
+function GradeRefs({ p, editar }: { p: Peca; editar?: boolean }) {
+  const [visor, setVisor] = useState<number>()
+  const [add, setAdd] = useState(false)
+  const mapa = useRefsDasPecas([p.id])
+  if (!mapa) return null
+  const refs = mapa.get(p.id) ?? []
+  return (
+    <>
+      {refs.length > 0 && <div className="peca-refs" style={{ marginBottom: 10 }}>
+        {refs.map((r, i) => (
+          <div key={r.id} className="peca-ref">
+            <button type="button" aria-label={`Ampliar ${r.titulo || 'referência'}`} onClick={() => setVisor(i)}><ImgRef r={r} /></button>
+            {editar && <button type="button" className="iconbtn" aria-label="Tirar referência da obra" onClick={() => { if (confirm('Tirar esta referência daqui? Ela continua guardada em Referências.')) void desligarRef(p.id, r.id) }}><X size={14} /></button>}
+          </div>
+        ))}
+      </div>}
+      <button type="button" className="btn sm" onClick={() => setAdd(true)}><Plus size={14} />Adicionar referências</button>
+      {add && <AdicionarRefs pecaId={p.id} titulo={p.titulo} ja={refs.map((r) => r.id)} onClose={() => setAdd(false)} />}
+      {visor != null && <VisorRefs lista={refs} inicio={visor} onClose={() => setVisor(undefined)} />}
+    </>
   )
 }

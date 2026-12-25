@@ -1,4 +1,5 @@
 import { db } from '../db/schema'
+import { emCriacaoDe } from './emCriacao'
 
 /**
  * "Sobre a bancada": o que está em movimento no ateliê, lido dos registros que já existem.
@@ -52,7 +53,7 @@ export async function itensDaBancada(n = 3, agora = Date.now()): Promise<ItemBan
 
   for (const p of await recentes<import('../db/schema').Peca>('entrada', desde)) {
     // só o que o artista marcou como "em criação" (ou, nas peças antigas, o que não estava pronto)
-    const emCriacao = p.emCriacao ?? ((p.tipo ?? 'obra') !== 'fragmento' && p.etapa && p.etapa !== 'pronta' ? 1 : 0)
+    const emCriacao = p.tipo === 'estudo' ? p.emCriacao ?? (p.etapa && p.etapa !== 'pronta' ? 1 : 0) : emCriacaoDe(p)
     if (!emCriacao) continue
     out.push({ chave: 'peca' + p.id, categoria: p.tipo === 'estudo' ? 'Estudo em desenvolvimento' : 'Obra em criação', titulo: p.titulo || 'Sem título',
       contexto: haQuanto(p.atualizadoEm, agora), foto: p.fotos?.[0], to: `/obras/peca/${p.id}`, quando: p.atualizadoEm, andamento: true })
