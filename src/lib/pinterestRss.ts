@@ -1,3 +1,4 @@
+import { prepararPonte } from './sessaoPonte'
 import { db, novo, type Grupo, type Referencia } from '../db/schema'
 import { definirAjuste } from '../db/settings'
 import { lerPerfil, salvarPerfil, traduz } from './curadoria'
@@ -17,6 +18,7 @@ export interface ResultadoRss { novos: number; atualizados: number; pastas: numb
 export async function lerRss(link: string): Promise<FeedRss> {
   const c = new AbortController(); const t = setTimeout(() => c.abort(), 20000)
   try {
+    await prepararPonte()
     const r = await fetch('/api/pinterest-rss?u=' + encodeURIComponent(link), { signal: c.signal })
     const j = await r.json().catch(() => ({ erro: `O servidor não respondeu (HTTP ${r.status})` }))
     if (!r.ok) throw new Error(j.erro ?? `HTTP ${r.status}`)

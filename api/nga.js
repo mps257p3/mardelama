@@ -3,6 +3,7 @@
 // Guardamos aqui um índice compacto desses dados (api/_dados/nga.tsv.gz, ~62 mil obras com imagem aberta,
 // refeito por scripts/nga-indice.py) e fazemos a busca no servidor. As imagens vêm direto do IIIF oficial.
 export const config = { runtime: 'nodejs' }
+import { barrarSemLogin } from './_login.js'
 
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
@@ -39,7 +40,8 @@ function indice() {
 const hash = (s) => { let h = 2166136261; for (let k = 0; k < s.length; k++) h = Math.imul(h ^ s.charCodeAt(k), 16777619); return h >>> 0 }
 const json = (dados, status = 200, cache = 'no-store') => new Response(JSON.stringify(dados), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': cache } })
 
-export function GET(request) {
+export async function GET(request) {
+  const barrado = await barrarSemLogin(request); if (barrado) return barrado
   const p = new URL(request.url).searchParams
   const q = (p.get('q') ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9\s-]/g, ' ').trim().slice(0, 80)
   const n = Math.max(1, Math.min(40, Number(p.get('n')) || 12))

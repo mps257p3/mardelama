@@ -5,6 +5,32 @@ const SB_CHAVE = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON
 
 const json = (dados, status) => new Response(JSON.stringify(dados), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } })
 
+/** Nome do cookie que o app grava com o login (src/lib/sessaoPonte.ts). Só é enviado para /api. */
+const COOKIE = 'mdl_ponte'
+const doCookie = (req) => {
+  const v = (req.headers.get('cookie') || '').split(/;\s*/).find((c) => c.startsWith(COOKIE + '='))
+  try { return v ? decodeURIComponent(v.slice(COOKIE.length + 1)) : undefined } catch { return undefined }
+}
+// logins conferidos há pouco: uma tela com dezenas de imagens não pergunta ao Supabase a cada uma
+const VALE = 2 * 60_000
+const conferidos = new Map()
+
+/**
+ * Login das pontes de leitura (acervos, revistas, RSS). Aceita também o cookie do app, porque as imagens
+ * abertas direto na página não conseguem mandar cabeçalho. Nunca usar no que grava ou gasta crédito.
+ * Devolve uma resposta de erro, ou nada quando pode seguir.
+ */
+export async function barrarSemLogin(req) {
+  const token = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '') || doCookie(req)
+  if (token && conferidos.get(token) > Date.now()) return undefined
+  const headers = new Headers(token ? { authorization: `Bearer ${token}` } : {})
+  const { erro } = await exigirLogin({ headers })
+  if (erro) return erro
+  if (conferidos.size > 50) conferidos.clear()
+  conferidos.set(token, Date.now() + VALE)
+  return undefined
+}
+
 /**
  * Devolve o usuário logado, ou uma resposta 401/403 pronta para devolver.
  * Se a variável EMAILS_PERMITIDOS existir na Vercel (e-mails separados por vírgula), só esses entram.
