@@ -2,6 +2,7 @@ import { pausaVinculo } from '../lib/contexto'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { db, type Arquivo, type Relacao } from './schema'
 import { definirAjuste } from './settings'
+import { gravarSessaoPonte } from '../lib/sessaoPonte'
 import { mesclarGosto, type Gosto } from './gosto'
 
 /**
@@ -47,7 +48,7 @@ export async function obterConfig(): Promise<ConfigNuvem | undefined> {
 export async function cliente_() {
   const c = await obterConfig(); if (!c) return undefined
   const k = c.url + c.chave
-  if (!cliente || k !== configAtual) { cliente = createClient(c.url, c.chave, { auth: { persistSession: true, autoRefreshToken: true } }); configAtual = k }
+  if (!cliente || k !== configAtual) { cliente = createClient(c.url, c.chave, { auth: { persistSession: true, autoRefreshToken: true } }); configAtual = k; cliente.auth.onAuthStateChange((_, s) => gravarSessaoPonte(s)) }
   return cliente
 }
 

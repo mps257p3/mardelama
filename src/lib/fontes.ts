@@ -1,5 +1,6 @@
 import { SITES } from './revistasSites.js'
 import { db } from '../db/schema'
+import { prepararPonte } from './sessaoPonte'
 
 /**
  * Fontes abertas para o Descobrir. Cada fonte é um módulo com a mesma interface,
@@ -52,8 +53,10 @@ const PELA_PONTE = /^https:\/\/(api\.artic\.edu|www\.artic\.edu|collectionapi\.m
 const PONTE_NODE = /^https:\/\/(api\.si\.edu|ids\.si\.edu|www\.loc\.gov|tile\.loc\.gov)\//
 export const viaPonte = (url: string) => (PELA_PONTE.test(url) ? (PONTE_NODE.test(url) ? '/api/fonte-node?u=' : '/api/fonte?u=') + encodeURIComponent(url) : url)
 const comTempo = async (url: string, init?: RequestInit, ms = 12000) => {
+  const alvo = viaPonte(url)
+  if (alvo.startsWith('/api/')) await prepararPonte()
   const c = new AbortController(); const t = setTimeout(() => c.abort(), ms)
-  try { const r = await fetch(viaPonte(url), { ...init, signal: c.signal }); if (!r.ok) throw new Error(`HTTP ${r.status}`); return await r.json() } finally { clearTimeout(t) }
+  try { const r = await fetch(alvo, { ...init, signal: c.signal }); if (!r.ok) throw new Error(`HTTP ${r.status}`); return await r.json() } finally { clearTimeout(t) }
 }
 const limpa = (s?: string) => (s ?? '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()
 const palavras = (...xs: (string | undefined | null)[]) =>
@@ -332,6 +335,7 @@ const rev: Fonte = {
     // às vezes uma das três é brasileira ou japonesa, mesmo nos temas
     const fora = ligadas(IDS.filter((s) => (SITES[s].secao === 'brasil' || SITES[s].secao === 'japao') && !(pausas[s] > agora) && !sorteio.includes(s)))
     if (sorteio.length === 3 && fora.length && Math.random() < .35) sorteio[2] = fora[Math.floor(Math.random() * fora.length)]
+    await prepararPonte()
     const res = await Promise.allSettled(sorteio.map(async (s) => {
       const c = new AbortController(); const t = setTimeout(() => c.abort(), 15000)
       try {

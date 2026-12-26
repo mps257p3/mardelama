@@ -4,6 +4,7 @@
 // Roda em Node: alguns desses sites barram a rede "edge" da Vercel.
 export const config = { runtime: 'nodejs' }
 
+import { barrarSemLogin } from './_login.js'
 import { SITES } from '../src/lib/revistasSites.js'
 
 /** Busca nas revistas brasileiras: as consultas do app são em inglês. */
@@ -59,6 +60,7 @@ async function baixar(u) {
 }
 
 export async function GET(request) {
+  const barrado = await barrarSemLogin(request); if (barrado) return barrado
   const p = new URL(request.url).searchParams
   const id = p.get('s') ?? ''
   const site = Object.hasOwn(SITES, id) ? SITES[id] : undefined

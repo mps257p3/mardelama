@@ -2,6 +2,7 @@
 // e cada perfil em pinterest.com/<perfil>/feed.rss. Aqui só lemos esse feed (o mesmo que qualquer leitor de RSS usa),
 // sem login, sem raspar páginas, e devolvemos os pins já organizados para o app.
 export const config = { runtime: 'edge' }
+import { barrarSemLogin } from './_login.js'
 
 const json = (dados, status = 200, cache = 'no-store') => new Response(JSON.stringify(dados), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': cache } })
 const HOST = /^([a-z]{2,3}\.)?(www\.)?pinterest\.(com|[a-z]{2,3}|com\.[a-z]{2}|co\.[a-z]{2})$/i
@@ -52,6 +53,7 @@ export function lerFeed(xml) {
 }
 
 export default async function handler(req) {
+  const barrado = await barrarSemLogin(req); if (barrado) return barrado
   const entrada = new URL(req.url).searchParams.get('u')
   if (!entrada) return json({ erro: 'Falta o link.' }, 400)
   const f = await feedDe(entrada.trim())
