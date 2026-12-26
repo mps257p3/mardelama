@@ -2,9 +2,9 @@ import { db, type Comercial, type IdeiaEsmalte } from './schema'
 
 /**
  * Ideias de esmaltação enviadas pelo Marcelo na conversa, com a leitura feita a partir das fotos.
- * As imagens ficam em /public/seed/ideias e são guardadas no aparelho como arquivo (sincronizam como as fotos dele).
+ * As ideias e as imagens já estão na conta dele e chegam a um aparelho novo pela sincronização; aqui ficam só os textos,
+ * usados pelos ajustes abaixo.
  */
-const T = Date.UTC(2026, 10, 25, 19)
 
 const NOTAS_V1 = 'Leitura a partir das fotos (Claude e ChatGPT chegaram à mesma técnica; o processo exato não foi confirmado pela artista).\n\nO que se vê: peça torneada (os anéis aparecem sob a cor); bolinhas sem cor, no tom da argila, com contorno nítido; degradê contínuo sem marca de pincel, típico de pulverização; brilho uniforme de transparente.\n\nDegradê com 3 cores: vermelho, amarelo e turquesa. O laranja nasce da sobreposição vermelho + amarelo e o verde da sobreposição amarelo + turquesa (testar, pigmentos cerâmicos não se misturam como tinta).\n\nPigmentos para 1200 a 1260 °C: vermelho e laranja encapsulados em zircônio (certificados para a temperatura); amarelo de praseodímio; turquesa de vanádio-zircônio; verde industrial ou mistura testada. O transparente precisa ser compatível: preferir sem zinco, que pode apagar ou mudar alguns verdes e rosas.\n\nCuidados: underglaze cru borra quando se mergulha no transparente. Fazer uma queima de fixação a uns 900 °C antes, ou pulverizar o transparente. O vinil dá borda mais limpa que a cera, mas precisa estar bem colado para a cor não escorrer por baixo.\n\nEquipamento: aerógrafo de dupla ação, bico de 0,5 a 0,8 mm (bicos maiores entopem menos com suspensão cerâmica), compressor com regulador de pressão e filtro de umidade. Cabine com exaustão e máscara PFF3: a névoa de material cerâmico não deve ser inalada.\n\nPrimeiro teste: 3 plaquinhas de biscoito com 3 bolinhas de vinil cada; pulverizar vermelho→amarelo, amarelo→turquesa e as três cores; metade de cada com fixação a 900 °C antes do transparente, metade sem; queimar na temperatura de sempre.\n\nPossibilidade autoral: degradês e máscaras geométricas nas esculturas de animais, com terracota aparente e transparente só em partes.'
 
@@ -167,31 +167,9 @@ async function fotosIronLustre() {
   await db.ajustes.put({ chave: 'seed-comercial-fotos:' + id, valor: true })
 }
 
-async function semearIronLustre() {
-  const id = 'comercial-amaco-pc33-iron-lustre'
-  const chave = 'seed-comercial:' + id
-  if (await db.ajustes.get(chave)) return
-  if (!(await db.comerciais.get(id))) {
-    let fotos: string[] = []
-    try {
-      const r = await fetch('/seed/ideias/amaco-iron-lustre-reel.jpg')
-      const b = r.ok ? await r.blob() : undefined
-      if (b?.type.startsWith('image/')) {
-        const { salvarArquivo } = await import('./files')
-        fotos = [await salvarArquivo(new File([b], 'amaco-iron-lustre-reel.jpg', { type: b.type }), { tipo: 'comercial', id })]
-      }
-    } catch { /* offline: tenta na próxima */ }
-    if (!fotos.length) return
-    await db.comerciais.add({ id, criadoEm: Date.UTC(2026, 10, 26, 1, 40), atualizadoEm: Date.now(), excluido: 0, favorito: 0, ...IRON_LUSTRE, fotos })
-  }
-  await db.ajustes.put({ chave, valor: true })
-}
-
-const IDEIAS: { id: string; em: number; imagens: string[]; dados: Omit<IdeiaEsmalte, 'id' | 'criadoEm' | 'atualizadoEm' | 'imagens'> }[] = [
+const IDEIAS: { id: string; dados: Omit<IdeiaEsmalte, 'id' | 'criadoEm' | 'atualizadoEm' | 'imagens'> }[] = [
   {
     id: 'ideia-cmw-rainbow-polkadot',
-    em: T,
-    imagens: ['/seed/ideias/cmw-rainbow-loja.jpg', '/seed/ideias/cmw-rainbow-reel.jpg'],
     dados: {
       titulo: 'Bolinhas sobre degradê arco-íris',
       efeitos: ['Gradiente', 'Pintado / pincelado', 'Brilhante'],
@@ -210,8 +188,6 @@ const IDEIAS: { id: string; em: number; imagens: string[]; dados: Omit<IdeiaEsma
   },
   {
     id: 'ideia-oda-mosca',
-    em: Date.UTC(2026, 10, 25, 19, 30),
-    imagens: [1, 2, 3, 4, 5, 6].map((n) => `/seed/ideias/oda-mosca-${n}.jpg`),
     dados: {
       titulo: 'Manchas pulverizadas e degradês',
       efeitos: ['Gradiente', 'Manchado', 'Brilhante', 'Acetinado'],
@@ -229,8 +205,6 @@ const IDEIAS: { id: string; em: number; imagens: string[]; dados: Omit<IdeiaEsma
   },
   {
     id: 'ideia-katieb-esmaltacao-expressiva',
-    em: Date.UTC(2026, 10, 26, 1, 35),
-    imagens: [...[1, 2, 3, 4, 5, 6, 7].map((n) => `/seed/ideias/katieb-tecnica-${n}.jpg`), '/seed/ideias/katieb-post-1.jpg'],
     dados: {
       titulo: 'Esmaltação expressiva: 7 técnicas',
       efeitos: ['Camadas sobrepostas', 'Pintado / pincelado', 'Escorrido', 'Variegado', 'Manchado'],
@@ -248,36 +222,10 @@ const IDEIAS: { id: string; em: number; imagens: string[]; dados: Omit<IdeiaEsma
   },
 ]
 
-async function arquivoDe(url: string, dono: string) {
-  try {
-    const r = await fetch(url)
-    const b = r.ok ? await r.blob() : undefined
-    if (!b || !b.type.startsWith('image/')) return undefined
-    const { salvarArquivo } = await import('./files')
-    return await salvarArquivo(new File([b], url.split('/').pop()!, { type: b.type }), { tipo: 'ideia', id: dono })
-  } catch { return undefined }
-}
-
-/**
- * Semeia cada ideia uma vez por aparelho, com ids fixos (não duplica nem mexe no que o usuário editou ou excluiu).
- * Cada ideia tem a sua marca; a primeira usava 'seed-ideias-v1'.
- */
+/** Ajustes e conteúdos iniciais que rodam uma vez por aparelho (não mexem no que o usuário editou ou excluiu). */
 export async function semearIdeias() {
-  const antiga = !!(await db.ajustes.get('seed-ideias-v1'))
-  for (const x of IDEIAS) {
-    const chave = 'seed-ideia:' + x.id
-    if (await db.ajustes.get(chave)) continue
-    if (!(antiga && x.id === 'ideia-cmw-rainbow-polkadot') && !(await db.ideias.get(x.id))) {
-      const imagens = (await Promise.all(x.imagens.map((u) => arquivoDe(u, x.id)))).filter((a): a is string => !!a)
-      // sem conseguir baixar (offline): tenta de novo na próxima abertura
-      if (!imagens.length) continue
-      await db.ideias.add({ id: x.id, criadoEm: x.em, atualizadoEm: Date.now(), excluido: 0, favorito: 0, ...x.dados, imagens })
-    }
-    await db.ajustes.put({ chave, valor: true })
-  }
   await ajustarIdeias()
   await ajustarKatieb()
-  await semearIronLustre()
   await usosIronLustre()
   await fotosIronLustre().catch(() => undefined)
   const { semearComerciais, completarEstudosAntigos } = await import('./comerciaisIniciais')
