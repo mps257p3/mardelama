@@ -3,18 +3,16 @@ import { db, type Comercial, type Receita, type ReceitaTeste } from './schema'
 /**
  * Estudos de engenharia reversa enviados pelo Marcelo (prints do reel de @katiebceramics com os 3 esmaltes "móveis" favoritos dela).
  * Tudo o que está em "declarados" e "documentacao" vem das fontes listadas; as receitas são hipóteses para teste.
- * O print do reel vem de /public/seed; as fotos da marca são baixadas no aparelho pela /api/imagem (precisa de login).
+ * Os estudos já estão na conta dele e chegam a um aparelho novo pela sincronização; as fotos da marca são baixadas pela /api/imagem (precisa de login).
  */
 type Dados = Omit<Comercial, 'id' | 'criadoEm' | 'atualizadoEm' | 'fotos'>
-interface Semente { id: string; em: number; reel: string; marca: string[]; dados: Dados }
+interface Semente { id: string; marca: string[]; dados: Dados }
 
 const REEL = 'Reel de @katiebceramics, "these are my 3 favourite mobile glazes"'
 
 export const SEMENTES: Semente[] = [
   {
     id: 'comercial-spectrum-1431-pearl-white',
-    em: Date.UTC(2026, 10, 26, 1, 50),
-    reel: '/seed/ideias/spectrum-pearl-white-reel.jpg',
     marca: [
       'https://www.spectrumglazes.com/wp-content/uploads/2026/02/1431-12x10-1.jpg',
       'https://kruegerpottery.com/cdn/shop/files/1431_08b3ae62-ee35-4fac-be6a-11aa8920be8b.jpg?v=1741130223',
@@ -59,8 +57,6 @@ export const SEMENTES: Semente[] = [
   },
   {
     id: 'comercial-amaco-pc17-honey-flux',
-    em: Date.UTC(2026, 10, 26, 1, 51),
-    reel: '/seed/ideias/amaco-honey-flux-reel.jpg',
     marca: [
       'https://kruegerpottery.com/cdn/shop/files/PC17_b56c1e8c-29a2-4bf2-a02a-5fd6011460c9.jpg?v=1715630190',
       'https://www.bathpotters.co.uk/images/products/large/3748_6979.jpg',
@@ -106,8 +102,6 @@ export const SEMENTES: Semente[] = [
   },
   {
     id: 'comercial-mayco-sw214-micro-pearl',
-    em: Date.UTC(2026, 10, 26, 1, 52),
-    reel: '/seed/ideias/mayco-micro-pearl-reel.jpg',
     marca: [
       'https://www.maycocolors.com/wp-content/uploads/2024/03/SW214.jpg',
       'https://www.maycocolors.com/wp-content/uploads/2024/03/sw214_1234coats_cone6_web.jpg',
@@ -151,28 +145,9 @@ export const SEMENTES: Semente[] = [
   },
 ]
 
-async function arquivo(url: string, id: string) {
-  try {
-    const r = await fetch(url)
-    const b = r.ok ? await r.blob() : undefined
-    if (!b?.type.startsWith('image/')) return undefined
-    const { salvarArquivo } = await import('./files')
-    return await salvarArquivo(new File([b], url.split('/').pop()!, { type: b.type }), { tipo: 'comercial', id })
-  } catch { return undefined }
-}
-
-/** Cria cada estudo uma vez por aparelho (id fixo) e depois junta as fotos da marca, também uma vez. */
+/** Junta as fotos da marca a cada estudo, uma vez. */
 export async function semearComerciais() {
   for (const s of SEMENTES) {
-    const chave = 'seed-comercial:' + s.id
-    if (!(await db.ajustes.get(chave))) {
-      if (!(await db.comerciais.get(s.id))) {
-        const reel = await arquivo(s.reel, s.id)
-        if (!reel) continue
-        await db.comerciais.add({ id: s.id, criadoEm: s.em, atualizadoEm: Date.now(), excluido: 0, favorito: 0, ...s.dados, fotos: [reel] })
-      }
-      await db.ajustes.put({ chave, valor: true })
-    }
     const chaveFotos = 'seed-comercial-fotos:' + s.id
     if (await db.ajustes.get(chaveFotos)) continue
     const c = await db.comerciais.get(s.id)
