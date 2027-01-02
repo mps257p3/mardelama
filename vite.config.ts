@@ -2,10 +2,14 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+const VERSAO = new Date().toISOString()
+
 export default defineConfig({
-  define: { __VERSAO__: JSON.stringify(new Date().toISOString()) },
+  define: { __VERSAO__: JSON.stringify(VERSAO) },
   plugins: [
     react(),
+    // versão publicada, lida direto da rede (fora do cache do PWA) para o app saber se está desatualizado
+    { name: 'versao-json', apply: 'build', generateBundle() { this.emitFile({ type: 'asset', fileName: 'versao.json', source: JSON.stringify({ versao: VERSAO }) }) } },
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: false,

@@ -94,7 +94,7 @@ function ProgressoSync() {
 function RodapeVersao() {
   const [estado, setEstado] = useState<'' | 'buscando' | 'atual' | 'offline' | 'nova'>('')
   const data = new Date(__VERSAO__).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })
-  const msg = { '': '', buscando: 'Buscando versão nova…', nova: 'Versão nova encontrada. Recarregando…', atual: 'Você já está na versão mais recente. Se acabou de aprovar uma mudança, a publicação leva uns 2 minutos: toque de novo depois.', offline: 'Sem internet agora. Tente de novo quando estiver conectado.' }[estado]
+  const msg = { '': '', buscando: 'Buscando versão nova…', nova: 'Versão nova encontrada. Recarregando…', atual: 'Você já está na versão mais recente. Se acabou de aprovar uma mudança, a publicação leva uns 2 minutos: toque de novo depois.', offline: 'Não consegui falar com o site agora. Confira a internet e tente de novo.' }[estado]
   return (
     <footer className="versao">
       <button className="versao-b" disabled={estado === 'buscando' || estado === 'nova'} onClick={async () => { setEstado('buscando'); setEstado(await buscarVersaoNova().catch(() => 'atual' as const)) }}>
