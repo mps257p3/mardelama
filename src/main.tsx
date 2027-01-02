@@ -17,6 +17,7 @@ import { iniciarRssAutomatico } from './lib/pinterestRss'
 import { registerSW } from 'virtual:pwa-register'
 import { db } from './db/schema'
 import { pedirAtualizacao } from './lib/atualizacao'
+import { conferirVersao } from './lib/versaoNova'
 import { ErroTela } from './ui/ErroTela'
 
 // Se o banco do aparelho não abrir, mostra o motivo em vez de deixar as telas vazias.
@@ -36,7 +37,8 @@ registerSW({
   immediate: true,
   onRegisteredSW(_url, reg) {
     if (!reg) return
-    const checar = () => { if (navigator.onLine) reg.update().catch(() => {}) }
+    const checar = () => { if (navigator.onLine) void conferirVersao(pedirAtualizacao) }
+    checar()
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checar() })
     setInterval(checar, 20 * 60 * 1000)
   },
